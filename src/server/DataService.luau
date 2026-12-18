@@ -22,10 +22,7 @@ local Cosmetics = require(Shared.Cosmetics)
 local Remotes = require(Shared.Remotes)
 local CompetitiveConfig = require(Shared.Competitive.CompetitiveConfig)
 local Rating = require(Shared.Competitive.Rating)
-<<<<<<< HEAD
 local RetentionLogic = require(Shared.Retention.RetentionLogic)
-=======
->>>>>>> origin/competitive-best-feel-main
 local Progress = require(Shared.Competitive.Progress)
 
 local DataService = {}
