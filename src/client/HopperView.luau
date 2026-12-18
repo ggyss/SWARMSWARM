@@ -2,9 +2,8 @@
 --[[
 	Hopstorm - draws one Hopper (Client/HopperView)
 
-	Placeholder art: sphere body + eyes + accent belly, coloured by the
-	equipped Hopper skin. Visual-only: the hitbox is the shared simulation
-	sphere, and the visual never exceeds hitbox + 0.4 studs.
+	Pocket-sized cloud sprites with skin-specific crests, cream masks and
+	springy little feet. All motion is cosmetic. Faces point toward -Z.
 
 	Effects follow the cosmetics rules: trails <= 1.0 s and <= 40% opacity
 	and <= 6 studs long; landing puffs <= 0.35 s; opponents drawn
@@ -44,6 +43,74 @@ local function ball(parent, size, color, name)
 	return p
 end
 
+local V = Vector3.new
+local cream = Color3.fromHex("#FFF6E4")
+local blush = Color3.fromHex("#FA7590")
+local crests = {
+	hop_boing = "ears", hop_pip = "buds", hop_tock = "key",
+	hop_moss = "leaves", hop_drizzle = "tuft", hop_whisk = "ears",
+	hop_glim = "buds", hop_crumb = "buds", hop_nova = "star",
+	hop_quill = "tuft", hop_dynamo = "key", hop_marmalade = "leaves",
+	hop_vesper = "star", hop_rumble = "tuft",
+}
+
+local function sculpt(model, id, look, detailed)
+	local function oval(name, color, x, y, z, w, h, d, tilt)
+		local p = ball(model, 1, color, name)
+		p.Shape = Enum.PartType.Block
+		p.Size = V(w, h, d)
+		p.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(tilt or 0))
+		local mesh = Instance.new("SpecialMesh")
+		mesh.Name = "Mesh"
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+		return p
+	end
+
+	local body = oval("Body", look.body, 0, 0, 0, 2.45, 2.14, 1.92)
+	model.PrimaryPart = body
+	local crest = crests[id or "hop_boing"] or "ears"
+	local sole = look.body:Lerp(Looks.Outline, 0.3)
+	local eyes = {}
+	oval("Mask", cream, 0, -0.11, -0.65, 2.04, 1.47, 0.96)
+	for _, side in { -1, 1 } do
+		oval("Boot", sole, side * 0.52, -0.96, -0.15, 0.72, 0.47, 0.78, side * 12)
+		oval("Flipper", look.body, side * 1.14, -0.29, -0.19, 0.51, 0.71, 0.54, side * 35)
+		local eye = oval("Eye", Looks.Outline, side * 0.4, 0.02, -1.09, 0.31, 0.48, 0.19)
+		table.insert(eyes, eye)
+		if detailed then
+			oval("Gleam", Color3.new(1, 1, 1), side * 0.4 + 0.04, 0.115, -1.175, 0.115, 0.115, 0.08)
+			oval("Flush", blush, side * 0.67, -0.23, -1.01, 0.31, 0.16, 0.11)
+		end
+		if crest == "ears" then
+			oval("Ear", look.body, side * 0.53, 1, 0, 0.54, 0.91, 0.46, -side * 18)
+			if detailed then
+				oval("Lining", look.accent, side * 0.54, 1.12, -0.17, 0.26, 0.52, 0.16, -side * 18)
+			end
+		elseif crest == "buds" then
+			oval("Bud", look.body, side * 0.78, 0.85, 0, 0.8, 0.78, 0.63)
+			oval("Dot", look.accent, side * 0.8, 0.93, -0.26, 0.39, 0.39, 0.16)
+		elseif crest == "leaves" then
+			oval("Leaf", side == 1 and look.accent or look.body, side * 0.32, 1.15, 0, 0.42, 0.87, 0.39, -side * 57)
+		elseif crest == "key" then
+			oval("Windup", look.accent, side * 0.25, 1.19, 0, 0.64, 0.64, 0.4)
+			oval("Keyhole", sole, side * 0.27, 1.2, -0.16, 0.26, 0.26, 0.13)
+		elseif crest == "star" then
+			oval("Twinkle", look.accent, 0, 1.11, -0.14, 0.24, 0.91, 0.34, side * 45)
+		else
+			oval("Tuft", look.body, side * 0.47, 0.99, 0, 0.46, 0.73, 0.42, 35)
+		end
+	end
+	if crest == "tuft" then
+		oval("Quiff", look.accent, 0, 1.16, -0.1, 0.48, 0.83, 0.48, 34)
+	end
+	oval("Smile", Looks.Outline, 0, -0.24, -1.12, 0.32, 0.23, 0.12)
+	if detailed then
+		oval("Tongue", blush, 0, -0.3, -1.17, 0.17, 0.09, 0.06)
+	end
+	return body, eyes
+end
+
 -- opts: {name, title, tier, equipped, isLocal, mode, parent}
 function HopperView.new(opts)
 	local self = setmetatable({}, HopperView)
@@ -56,16 +123,12 @@ function HopperView.new(opts)
 
 	local model = Instance.new("Model")
 	model.Name = "Hopper_" .. tostring(opts.name)
-	local body = ball(model, look.radius * 2, look.body, "Body")
-	model.PrimaryPart = body
-	local belly = ball(model, look.radius * 1.2, look.accent, "Belly")
-	local eyes = {}
-	for _, sx in { -1, 1 } do
-		local eye = ball(model, 0.55, Color3.new(1, 1, 1), "Eye")
-		local pupil = ball(model, 0.3, Looks.Outline, "Pupil")
-		table.insert(eyes, { eye, pupil, sx })
-	end
-	self.parts = { body = body, belly = belly, eyes = eyes }
+	local body, eyes = sculpt(model, hopperId, look, opts.isLocal)
+	self.body = body
+	self.eyes = eyes
+	self.canAnimate = not opts.reduce and mode == "Full"
+	self.visible = true
+	self.bounceAt = -1
 	self.baseTransparency = opts.isLocal and 0 or 0.5 -- rivals are semi-transparent (rule 9.3)
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -77,10 +140,10 @@ function HopperView.new(opts)
 	local trailId = equipped.BounceTrail
 	if mode ~= "Off" and trailId then
 		local a0 = Instance.new("Attachment")
-		a0.Position = Vector3.new(0, 0.5, 0)
+		a0.Position = Vector3.new(0.5, 0, 0)
 		a0.Parent = body
 		local a1 = Instance.new("Attachment")
-		a1.Position = Vector3.new(0, -0.5, 0)
+		a1.Position = Vector3.new(-0.5, 0, 0)
 		a1.Parent = body
 		local trail = Instance.new("Trail")
 		trail.Attachment0, trail.Attachment1 = a0, a1
@@ -103,7 +166,7 @@ function HopperView.new(opts)
 
 	-- name plate
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(160, 40)
+	bb.Size = opts.isLocal and UDim2.fromOffset(122, 31) or UDim2.fromOffset(94, 25)
 	bb.StudsOffset = Vector3.new(0, 2.6, 0)
 	bb.AlwaysOnTop = true
 	bb.Parent = body
@@ -169,23 +232,27 @@ end
 
 -- pos = world Vector3, vx for facing, flags = bitfield (1 fly, 2 shield, 4 coil)
 function HopperView:set(pos, vx, flags, squash)
-	local facing = (vx or 0) < -0.5 and -1 or ((vx or 0) > 0.5 and 1 or 0)
-	local body = self.parts.body
-	local s = squash or 1
-	body.CFrame = CFrame.new(pos)
-	self.parts.belly.CFrame = CFrame.new(pos + Vector3.new(facing * 0.2, -0.35, -0.6))
-	for _, e in self.parts.eyes do
-		local eye, pupil, sx = e[1], e[2], e[3]
-		local ep = pos + Vector3.new(sx * 0.45 + facing * 0.25, 0.35 * s, -1.05)
-		eye.CFrame = CFrame.new(ep)
-		pupil.CFrame = CFrame.new(ep + Vector3.new(facing * 0.1, 0, -0.2))
+	local steer = math.clamp((vx or 0) / 30, -1, 1)
+	local lean = self.canAnimate and steer * -0.14 or 0
+	self.model:PivotTo(CFrame.new(pos) * CFrame.Angles(0, -steer * 0.28, lean))
+
+	-- Quick compression and slower rebound. Preserve the simulation centre.
+	local age = os.clock() - self.bounceAt
+	if self.canAnimate and (age < 0.24 or self.resetPose or squash) then
+		local phase = math.clamp(age / 0.24, 0, 1)
+		local s = squash or (1 - 0.16 * math.cos(phase * math.pi * 2) * (1 - phase))
+		self.body.Mesh.Scale = V(1 / math.sqrt(s), s, 1)
+		for _, eye in self.eyes do
+			eye.Mesh.Scale = V(1, phase < 0.17 and 0.32 or 1, 1)
+		end
+		self.resetPose = phase < 1 or squash ~= nil
 	end
 	local shield = flags and bit32.band(flags, 2) ~= 0
-	self.bubble.CFrame = CFrame.new(pos)
 	self.bubble.Transparency = shield and 0.2 or 1
 end
 
 function HopperView:puff()
+	self.bounceAt = os.clock()
 	if self.allowParticles then
 		self.puffEmitter:Emit(8)
 	end
@@ -198,6 +265,9 @@ function HopperView:poof()
 end
 
 function HopperView:setVisible(on: boolean)
+	if self.visible == on then return end
+	self.visible = on
+	if not on then self.bubble.Transparency = 1 end
 	for _, p in self.model:GetDescendants() do
 		if p:IsA("BasePart") and p.Name ~= "Bubble" then
 			p.Transparency = on and self.baseTransparency or 1
@@ -207,6 +277,7 @@ function HopperView:setVisible(on: boolean)
 end
 
 function HopperView:destroy()
+	self.billboard.Enabled = false
 	local m = self.model
 	Debris:AddItem(m, 1)
 	self.model = nil

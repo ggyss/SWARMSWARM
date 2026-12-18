@@ -5,6 +5,7 @@
 	Steering: A/D, Left/Right, gamepad left stick or D-pad, or hold the
 	left/right half of the screen on touch. Same max speed and accel for every
 	device (the simulation clamps steer to -1..1).
+	Look up/down: W/S, Up/Down, right stick or D-pad. Bounce stays automatic.
 	Action: Space, gamepad A, or the on-screen Action button.
 ]]
 
@@ -16,7 +17,6 @@ local Input = {}
 
 local actionQueued = false
 local touches = {} -- [InputObject] = -1 | 1
-local stickX = 0
 local enabled = false
 local controls = nil
 
@@ -55,7 +55,6 @@ function Input.setEnabled(on: boolean)
 	enabled = on
 	actionQueued = false
 	touches = {}
-	stickX = 0
 	local c = getControls()
 	if on then
 		if c then
@@ -85,13 +84,6 @@ function Input.setEnabled(on: boolean)
 	end
 end
 
-UserInputService.InputChanged:Connect(function(io)
-	if io.KeyCode == Enum.KeyCode.Thumbstick1 then
-		local x = io.Position.X
-		stickX = math.abs(x) > 0.2 and x or 0
-	end
-end)
-
 UserInputService.TouchStarted:Connect(function(io, processed)
 	if not enabled or processed then
 		return
@@ -103,12 +95,14 @@ UserInputService.TouchEnded:Connect(function(io)
 	touches[io] = nil
 end)
 
--- returns steer (-1..1), actionPressed (consumed)
-function Input.sample(): (number, boolean)
-	if not enabled then
-		return 0, false
+-- Poll held controls together so plugging in a pad or releasing a stick
+-- while the race is paused can't leave an old direction latched.
+function Input.sample(screenRightX: number): (number, boolean, number)
+	if not enabled or UserInputService:GetFocusedTextBox() then
+		actionQueued = false
+		return 0, false, 0
 	end
-	local steer = 0
+	local steer, look = 0, 0
 	local UIS = UserInputService
 	if UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left) then
 		steer -= 1
@@ -116,24 +110,43 @@ function Input.sample(): (number, boolean)
 	if UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then
 		steer += 1
 	end
-	for _, gp in { Enum.UserInputType.Gamepad1 } do
-		if UIS:GetGamepadConnected(gp) then
-			for _, state in UIS:GetGamepadState(gp) do
-				if state.KeyCode == Enum.KeyCode.DPadLeft and state.UserInputState == Enum.UserInputState.Begin then
+	if UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up) then
+		look += 1
+	end
+	if UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down) then
+		look -= 1
+	end
+	local gp = Enum.UserInputType.Gamepad1
+	if UIS:GetGamepadConnected(gp) then
+		for _, state in UIS:GetGamepadState(gp) do
+			local key = state.KeyCode
+			if key == Enum.KeyCode.Thumbstick1 then
+				local x = state.Position.X
+				steer += math.abs(x) > 0.2 and x or 0
+			elseif key == Enum.KeyCode.Thumbstick2 then
+				local y = state.Position.Y
+				look += math.abs(y) > 0.2 and y or 0
+			elseif state.UserInputState == Enum.UserInputState.Begin then
+				if key == Enum.KeyCode.DPadLeft then
 					steer -= 1
-				elseif state.KeyCode == Enum.KeyCode.DPadRight and state.UserInputState == Enum.UserInputState.Begin then
+				elseif key == Enum.KeyCode.DPadRight then
 					steer += 1
+				elseif key == Enum.KeyCode.DPadUp then
+					look += 1
+				elseif key == Enum.KeyCode.DPadDown then
+					look -= 1
 				end
 			end
 		end
 	end
-	steer += stickX
 	for _, dir in touches do
 		steer += dir
 	end
 	local a = actionQueued
 	actionQueued = false
-	return math.clamp(steer, -1, 1), a
+	-- Looking along +Z puts the screen's right edge on the world's -X side.
+	-- Convert once, after combining all devices, before encoding for the server.
+	return math.clamp(steer, -1, 1) * math.sign(screenRightX), a, math.clamp(look, -1, 1)
 end
 
 return Input

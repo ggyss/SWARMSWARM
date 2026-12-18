@@ -19,6 +19,7 @@ local Sim = require(Shared.Sim)
 local BiomeConfig = require(Shared.Maps.BiomeConfig)
 local TowerGenerator = require(Shared.Maps.TowerGenerator)
 
+local PlatformArt = require(script.Parent.PlatformArt)
 local TowerView = {}
 TowerView.__index = TowerView
 
@@ -41,16 +42,6 @@ local KIND_COLOR = {
 	Springpad = hex(GC.Springpad),
 	Lift = hex(GC.Lift),
 	Blinker = Color3.fromHex("#BFF6FF"),
-}
-local KIND_MATERIAL = {
-	Leaf = Enum.Material.SmoothPlastic,
-	Drifter = Enum.Material.SmoothPlastic,
-	Crumble = Enum.Material.Cobblestone,
-	Fake = Enum.Material.Slate,
-	Mud = Enum.Material.Mud,
-	Springpad = Enum.Material.SmoothPlastic,
-	Lift = Enum.Material.Wood,
-	Blinker = Enum.Material.Neon,
 }
 local LETHAL = hex(GC.LethalHazard, Color3.fromRGB(255, 75, 75))
 local POWER = hex(GC.PowerUp, Color3.fromRGB(255, 217, 61))
@@ -102,51 +93,23 @@ end
 
 function TowerView:_buildStatic()
 	local o = self.origin
-	-- sky backdrop: one panel per biome, tinted with its palette
-	local top = Config.Match.PrebuildM * BiomeConfig.STUDS_PER_METRE + 200
-	for _, b in BiomeConfig.Biomes do
-		local y0 = b.from * BiomeConfig.STUDS_PER_METRE
-		local y1 = math.min(top, (b.to == math.huge) and top or b.to * BiomeConfig.STUDS_PER_METRE)
-		local panel = newPart(self.folder, {
-			Name = "Sky_" .. b.id,
-			Size = Vector3.new(260, y1 - y0 + (y0 == 0 and 200 or 0), 1),
-			Position = o + Vector3.new(0, (y0 + y1) / 2 - (y0 == 0 and 100 or 0), 40),
-			Color = hex(b.palette and b.palette.skyBottom, Color3.fromRGB(160, 210, 255)),
-			Material = Enum.Material.SmoothPlastic,
-		})
-		local grad = Instance.new("SurfaceGui")
-		grad.Face = Enum.NormalId.Front
-		grad.Parent = panel
-		local f = Instance.new("Frame")
-		f.Size = UDim2.fromScale(1, 1)
-		f.BorderSizePixel = 0
-		f.BackgroundColor3 = Color3.new(1, 1, 1)
-		f.Parent = grad
-		local g = Instance.new("UIGradient")
-		g.Rotation = -90
-		g.Color = ColorSequence.new(
-			hex(b.palette and b.palette.skyBottom, Color3.fromRGB(200, 230, 255)),
-			hex(b.palette and b.palette.skyTop, Color3.fromRGB(120, 190, 255))
-		)
-		g.Parent = f
-	end
-	-- wrap edges
-	for _, side in { -1, 1 } do
-		newPart(self.folder, {
-			Name = "Edge",
-			Size = Vector3.new(0.6, top + 200, 4),
-			Position = o + Vector3.new(side * (HALF + 0.3), top / 2 - 100, 0),
-			Color = Color3.fromHex("#1B1F3B"),
-			Transparency = 0.6,
+	local panel = newPart(self.folder, {
+		Name = "Sky",
+		Size = Vector3.new(384, 120, 0.2),
+		Color = Color3.fromHex("#99D6FF"),
+	})
+	self.sky = require(script.Parent.Sky).new(panel, o, BiomeConfig.Biomes, BiomeConfig.STUDS_PER_METRE)
+	self.edges = {}
+	for _, side in {-1, 1} do
+		-- A fine glass rail marks the wrap seam without hiding the scenery.
+		local edge = newPart(self.folder, {
+			Name = "Seam",
+			Size = Vector3.new(0.12, 220, 0.2),
+			Color = Color3.fromHex("#E7FFFF"),
+			Transparency = 0.36,
 			Material = Enum.Material.Neon,
 		})
-		newPart(self.folder, {
-			Name = "Shade",
-			Size = Vector3.new(80, top + 200, 1),
-			Position = o + Vector3.new(side * (HALF + 40.6), top / 2 - 100, -2),
-			Color = Color3.fromHex("#1B1F3B"),
-			Transparency = 0.35,
-		})
+		self.edges[side] = edge
 	end
 	-- the Squall
 	self.squall = newPart(self.folder, {
@@ -156,39 +119,25 @@ function TowerView:_buildStatic()
 		Material = Enum.Material.Neon,
 		Transparency = 0.15,
 	})
-	local cloudTop = newPart(self.squall, {
-		Name = "Crest",
-		Size = Vector3.new(200, 3, 31),
-		Color = Color3.fromHex("#8E86C9"),
-		Material = Enum.Material.Neon,
-		Transparency = 0.3,
+	self.crest = newPart(self.folder, {
+		Name = "StormLimit", Size = Vector3.new(210, 0.19, 0.3),
+		Color = Color3.fromHex("#FFABBC"), Material = Enum.Material.Neon,
 	})
-	self.squallCrest = cloudTop
+	self.billows = {}
+	for i = -16,16 do
+		local d = 6 + (i * 7 % 5)
+		self.billows[i] = newPart(self.folder, {
+			Position = self:toWorld(0,-500,0),
+			Name = "Billow", Shape = Enum.PartType.Ball,
+			Size = Vector3.new(d,d,3),
+			Color = i%2 == 0 and Color3.fromHex("#584A99") or Color3.fromHex("#7860BD"),
+			Material = Enum.Material.SmoothPlastic,
+		})
+	end
 end
 
 function TowerView:_makePlatform(p)
-	local h = (p.kind == "Mud") and 1.6 or 1
-	local part = newPart(self.folder, {
-		Name = "P" .. p.id,
-		Size = Vector3.new(p.w, h, 4),
-		Color = KIND_COLOR[p.kind] or KIND_COLOR.Leaf,
-		Material = KIND_MATERIAL[p.kind] or Enum.Material.SmoothPlastic,
-	})
-	part:SetAttribute("TopOffset", h / 2)
-	if p.kind == "Springpad" then
-		local coil = newPart(part, { Name = "Coil", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 2, 2), Color = Color3.fromHex("#FFF4E0"), Material = Enum.Material.Metal })
-		coil:SetAttribute("Offset", Vector3.new(0, h / 2 + 0.6, 0))
-	elseif p.kind == "Lift" then
-		for _, sx in { -1, 1 } do
-			local post = newPart(part, { Name = "Post", Size = Vector3.new(0.3, 3, 0.3), Color = Color3.fromHex("#7A5C3E") })
-			post:SetAttribute("Offset", Vector3.new(sx * (p.w / 2 - 0.3), 1.5, 0))
-		end
-	elseif p.kind == "Fake" then
-		part.Transparency = 0.15
-	elseif p.kind == "Drifter" then
-		part.Shape = Enum.PartType.Block
-	end
-	return part
+	return PlatformArt.new(self.folder, p, KIND_COLOR[p.kind] or KIND_COLOR.Leaf)
 end
 
 function TowerView:_makeHazard(h)
@@ -296,20 +245,15 @@ function TowerView:update(t, camY, localState)
 	for _, p in platforms do
 		local part = self.platforms[p.id]
 		local x, y, solid = TowerGenerator.SamplePlatform(p, t)
-		local top = part:GetAttribute("TopOffset") or 0.5
-		place(part, CFrame.new(self:toWorld(Sim.wrap(x), y - top, 0)))
+		local alpha = 0
 		if broken[p.id] then
-			part.Transparency = 1
+			alpha = 1
 		elseif p.kind == "Blinker" then
-			part.Transparency = solid and 0.1 or 0.85
-		elseif p.kind ~= "Fake" then
-			part.Transparency = 0
+			alpha = solid and 0.1 or 0.85
+		elseif p.kind == "Fake" then
+			alpha = 0.15
 		end
-		for _, c in part:GetChildren() do
-			if c:IsA("BasePart") then
-				c.Transparency = part.Transparency
-			end
-		end
+		PlatformArt.place(part, self:toWorld(Sim.wrap(x), y, 0), alpha)
 	end
 
 	local stomped = localState and localState.stomped or {}
@@ -353,8 +297,19 @@ function TowerView:update(t, camY, localState)
 	end
 
 	local sy = Sim.squallY(t)
-	self.squall.CFrame = CFrame.new(self:toWorld(0, sy - 200, 3))
-	self.squallCrest.CFrame = CFrame.new(self:toWorld(0, sy, 3)) * CFrame.new(0, math.sin(t * 2) * 0.4, 0)
+	self.sky:update(t,camY)
+	for side, edge in self.edges do
+		edge.Position = self:toWorld(side * HALF, camY, 0)
+	end
+	self.squall.Position = self:toWorld(0, sy - 200, 3)
+	self.crest.Position = self:toWorld(0, sy, -16)
+	if sy > camY - 100 or self.wasVisible then
+		self.wasVisible = sy > camY - 100
+		for i, puff in self.billows do
+			local wave = math.sin(t*2.2 + i*1.35)
+			puff.Position = self:toWorld(i*4.5, sy - puff.Size.Y/2 - 0.52 + wave*0.5, -13-i%2)
+		end
+	end
 end
 
 function TowerView:destroy()

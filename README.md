@@ -33,7 +33,8 @@ DataStores only work in a published place with API access on: **File > Publish t
 
 | | PC | Mobile | Console |
 |---|---|---|---|
-| Steer | A / D or arrow keys | Hold left / right half of the screen | Left stick or D-pad |
+| Steer | A / D or ← / → | Hold left / right half of the screen | Left stick or D-pad |
+| Look up / down | W / S or ↑ / ↓ | — | Right stick or vertical D-pad |
 | Action (use Bubble Shield) | Space | Action button | A |
 | Spectate next / previous (when out) | E / Q | | R1 / L1 |
 
@@ -70,7 +71,7 @@ src/server/                   ServerScriptService.Server
   DataService.luau            profiles with session lock, pin-until-results for leavers
   ShopService.luau            Sparks shop, equip, Sky Crate, Robux receipts
   LeaderboardService.luau     global boards (wins, best height, RP)
-  LobbyBuilder.luau           placeholder lobby + leaderboard boards
+  LobbyBuilder.luau           floating garden + leaderboard boards
 src/client/                   StarterPlayerScripts.Client
   Main.client.luau            wiring
   RaceClient.luau             prediction, reconciliation, interpolation, camera
@@ -113,5 +114,5 @@ It checks input encoding, that a full replay of recorded inputs reproduces the e
 - Lobby place + match place split with a MemoryStore matchmaker (single place for now)
 - Sprint, Endless Solo and Daily Climb modes (the generator already supports them)
 - Emotes, lobby pets and results poses (buyable and equippable, not drawn yet)
-- Real Hopper meshes, sounds, music, and the Basecamp lobby art
+- Playtest the procedural Hopper art and adaptive soundtrack across devices
 - Storm Pass track, daily challenges, saved replays and time-trial verification

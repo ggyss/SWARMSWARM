@@ -22,13 +22,16 @@ local Remotes = require(Shared.Remotes)
 local UI = {}
 
 local player = Players.LocalPlayer
-local NAVY = Color3.fromHex("#1B1F3B")
-local MIDNIGHT = Color3.fromHex("#241E4E")
-local YELLOW = Color3.fromHex("#FFD93D")
+local NAVY = Color3.fromHex("#161735")
+local MIDNIGHT = Color3.fromHex("#302B61")
+local YELLOW = Color3.fromHex("#FFDA61")
 local PEARL = Color3.fromHex("#EDEFF7")
-local RED = Color3.fromHex("#FF4B4B")
-local MINT = Color3.fromHex("#9EE6CF")
+local RED = Color3.fromHex("#BD325A")
+local MINT = Color3.fromHex("#74F8DA")
 
+local LILAC = Color3.fromHex("#BAABFF")
+local bestAtStart, milestone = 0, 0
+local muted = false
 local profile = nil
 local ms = nil
 local gui
@@ -60,6 +63,24 @@ local function corner(r)
 	return make("UICorner", { CornerRadius = UDim.new(0, r or 10) })
 end
 
+local function trim(color, thickness)
+	return make("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = color, Thickness = thickness or 2 })
+end
+
+local function card(parent, name, anchor, pos, size, accent)
+	return make("Frame", {
+		Parent = parent, Name = name, AnchorPoint = anchor, Position = pos, Size = size,
+		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+	}, {
+		corner(16), trim(accent or LILAC),
+		make("UIGradient", { Color = ColorSequence.new(MIDNIGHT, NAVY), Rotation = 78 }),
+	})
+end
+
+local function reduced()
+	return profile and profile.Settings and profile.Settings.ReduceEffects
+end
+
 local function label(props)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
 	props.Font = props.Font or Enum.Font.FredokaOne
@@ -75,7 +96,8 @@ local function button(props, onClick)
 	props.BackgroundColor3 = props.BackgroundColor3 or YELLOW
 	props.TextScaled = true
 	props.AutoButtonColor = true
-	local b = make("TextButton", props, { corner(8), make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }) })
+	local b = make("TextButton", props, { corner(11), trim(NAVY, 1), make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }) })
+	make("UITextSizeConstraint", { Parent = b, MaxTextSize = 23 })
 	b.Activated:Connect(onClick)
 	return b
 end
@@ -89,45 +111,60 @@ end
 -- Build
 --------------------------------------------------------------------------
 local function buildHUD()
-	el.top = label({ Name = "Top", Parent = gui, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.new(0, 420, 0, 40), Text = "" })
-	el.sub = label({ Name = "Sub", Parent = gui, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 84), Size = UDim2.new(0, 420, 0, 24), Font = Enum.Font.GothamBold, TextColor3 = YELLOW, Text = "" })
-	el.countdown = label({ Name = "Countdown", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(300, 160), TextColor3 = YELLOW, TextStrokeTransparency = 0, Text = "", Visible = false })
-	el.center = label({ Name = "Center", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(520, 60), TextStrokeTransparency = 0.2, Text = "", Visible = false })
+	el.header = card(gui, "RaceClock", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8), UDim2.fromOffset(288, 62), LILAC)
+	el.top = label({ Name = "Top", Parent = el.header, Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 31), Text = "HOPSTORM" })
+	el.sub = label({ Name = "Sub", Parent = el.header, Position = UDim2.fromOffset(10, 37), Size = UDim2.new(1, -20, 0, 17), Font = Enum.Font.GothamBold, TextColor3 = MINT, Text = "" })
+	el.countdown = label({ Name = "Countdown", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(210, 122), TextColor3 = YELLOW, TextStrokeTransparency = 0, Text = "", Visible = false })
+	make("UIStroke", { Parent = el.countdown, Color = NAVY, Thickness = 5 })
+	el.center = label({ Name = "Center", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.77, 0.09), TextStrokeTransparency = 0, Text = "", Visible = false })
+	make("UIStroke", { Parent = el.center, Color = NAVY, Thickness = 3 })
+	make("UISizeConstraint", { Parent = el.center, MaxSize = Vector2.new(520, 50) })
 
-	el.height = label({ Name = "Height", Parent = gui, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(240, 56), TextStrokeTransparency = 0.2, Text = "", Visible = false })
-	el.warn = label({ Name = "SquallWarn", Parent = gui, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -84), Size = UDim2.fromOffset(300, 28), TextColor3 = Color3.fromHex("#C9B8FF"), Text = "", Visible = false })
+	el.altimeter = card(gui, "Altitude", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12), UDim2.fromOffset(166, 70), MINT)
+	el.altimeter.Visible = false
+	el.height = label({ Name = "Height", Parent = el.altimeter, Position = UDim2.fromOffset(6, 1), Size = UDim2.new(1, -12, 0, 36), Text = "" })
+	el.goal = label({ Parent = el.altimeter, Position = UDim2.fromOffset(8, 37), Size = UDim2.new(1, -16, 0, 15), Font = Enum.Font.GothamBold, TextColor3 = MINT, Text = "" })
+	local track = make("Frame", { Parent = el.altimeter, Position = UDim2.fromOffset(16, 57), Size = UDim2.new(1, -32, 0, 5), BackgroundColor3 = MIDNIGHT, BorderSizePixel = 0 }, { corner(4) })
+	el.fill = make("Frame", { Parent = track, Size = UDim2.fromScale(0, 1), BackgroundColor3 = MINT, BorderSizePixel = 0 }, { corner(4) })
+	el.warn = label({ Name = "SquallWarn", Parent = el.altimeter, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -8), Size = UDim2.fromOffset(176, 23), BackgroundTransparency = 0, BackgroundColor3 = RED, TextColor3 = PEARL, Text = "", Visible = false })
+	corner(10).Parent = el.warn
 
 	-- progress bar (left)
-	el.bar = make("Frame", { Name = "Progress", Parent = gui, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 18, 0.5, 0), Size = UDim2.new(0, 14, 0.55, 0), BackgroundColor3 = NAVY, BackgroundTransparency = 0.3, Visible = false }, { corner(7) })
+	el.bar = make("Frame", { Name = "Progress", Parent = gui, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 18, 0.5, 0), Size = UDim2.new(0, 14, 0.55, 0), BackgroundColor3 = NAVY, BackgroundTransparency = 0.3, Visible = false }, { corner(7), trim(NAVY) })
 	el.dots = {}
 
 	-- held power-up + action button
-	el.held = button({ Name = "Action", Parent = gui, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(130, 130), Text = "", Visible = false, BackgroundColor3 = MIDNIGHT, TextColor3 = YELLOW }, function()
+	el.held = button({ Name = "Action", Parent = gui, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(94, 94), Text = "", Visible = false, BackgroundColor3 = MIDNIGHT, TextColor3 = YELLOW }, function()
 		if actionCallback then
 			actionCallback()
 		end
 	end)
+	el.held:FindFirstChildOfClass("UIStroke").Color = YELLOW
 	el.held.Modal = false
 	el.held:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
 
 	-- feed
-	el.feed = make("Frame", { Name = "Feed", Parent = gui, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 120), Size = UDim2.fromOffset(320, 200), BackgroundTransparency = 1 }, {
+	el.feed = make("Frame", { Name = "Feed", Parent = gui, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 82), Size = UDim2.new(0.24, 0, 0, 120), BackgroundTransparency = 1 }, {
 		make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Top, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4) }),
 	})
 
 	-- toast
-	el.toast = label({ Name = "Toast", Parent = gui, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(560, 34), BackgroundTransparency = 0.2, BackgroundColor3 = MIDNIGHT, Text = "", Visible = false })
+	el.toast = label({ Name = "Toast", Parent = gui, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -126), Size = UDim2.new(0.84, 0, 0, 34), ZIndex = 15, BackgroundTransparency = 0.2, BackgroundColor3 = MIDNIGHT, Text = "", Visible = false })
 	corner(10).Parent = el.toast
+	make("UISizeConstraint", { Parent = el.toast, MaxSize = Vector2.new(520, 34) })
+	make("UITextSizeConstraint", { Parent = el.toast, MaxTextSize = 21 })
 end
 
 local function buildLobbyBar()
-	el.lobby = make("Frame", { Name = "LobbyBar", Parent = gui, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 44), Size = UDim2.fromOffset(300, 72), BackgroundColor3 = MIDNIGHT, BackgroundTransparency = 0.15 }, { corner(12) })
+	el.lobby = card(gui, "LobbyBar", Vector2.new(), UDim2.fromOffset(14, 8), UDim2.fromOffset(236, 74), MINT)
+	el.xp = make("Frame", { Parent = el.lobby, Position = UDim2.fromOffset(12, 63), Size = UDim2.new(), BackgroundColor3 = MINT, BorderSizePixel = 0 }, { corner(4) })
 	el.sparks = label({ Parent = el.lobby, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = MINT, Text = "Sparks: -" })
-	el.rank = label({ Parent = el.lobby, Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -24, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = YELLOW, Text = "" })
+	el.rank = label({ Parent = el.lobby, Position = UDim2.fromOffset(12, 37), Size = UDim2.new(1, -24, 0, 19), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = YELLOW, Text = "" })
 	el.shopBtn = button({ Name = "ShopBtn", Parent = gui, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -16), Size = UDim2.fromOffset(120, 48), Text = "SHOP" }, function()
 		UI.toggleShop()
 	end)
 	el.setBtn = button({ Name = "SettingsBtn", Parent = gui, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 144, 1, -16), Size = UDim2.fromOffset(120, 48), Text = "SETTINGS", BackgroundColor3 = PEARL }, function()
+		el.shop.Visible = false
 		el.settings.Visible = not el.settings.Visible
 	end)
 end
@@ -156,7 +193,7 @@ local function buildShop()
 end
 
 local function buildSettings()
-	el.settings = make("Frame", { Name = "Settings", Parent = gui, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -76), Size = UDim2.fromOffset(330, 150), BackgroundColor3 = NAVY, Visible = false }, { corner(12) })
+	el.settings = make("Frame", { Name = "Settings", Parent = gui, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -76), Size = UDim2.fromOffset(290, 194), BackgroundColor3 = NAVY, Visible = false }, { corner(12) })
 	label({ Parent = el.settings, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = YELLOW, Text = "SETTINGS" })
 	el.reduceBtn = button({ Parent = el.settings, Position = UDim2.fromOffset(12, 44), Size = UDim2.new(1, -24, 0, 40), Text = "Reduce Effects: Off", BackgroundColor3 = PEARL }, function()
 		local s = profile and profile.Settings or {}
@@ -171,12 +208,20 @@ local function buildSettings()
 		Remotes.SettingsUpdate:FireServer({ OpponentCosmetics = nextMode })
 		UI.refreshSettings()
 	end)
+	el.muteBtn = button({ Parent = el.settings, Position = UDim2.fromOffset(12, 144), Size = UDim2.new(1, -24, 0, 40), Text = "Music: On", BackgroundColor3 = MINT }, function()
+		muted = not muted
+		require(script.Parent.Music).setMuted(muted)
+		el.muteBtn.Text = muted and "Music: Off" or "Music: On"
+	end)
 end
 
 local function buildResults()
-	el.results = make("Frame", { Name = "Results", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 460), BackgroundColor3 = NAVY, BackgroundTransparency = 0.05, Visible = false }, { corner(16) })
+	el.results = card(gui, "Results", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(1, -24, 1, -24), YELLOW)
+	el.results.Visible = false
+	make("UISizeConstraint", { Parent = el.results, MaxSize = Vector2.new(650, 480) })
+	el.summary = label({ Parent = el.results, Position = UDim2.fromOffset(16, 53), Size = UDim2.new(1, -32, 0, 24), TextColor3 = MINT, Text = "" })
 	el.resultsTitle = label({ Parent = el.results, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 44), TextColor3 = YELLOW, Text = "RESULTS" })
-	el.resultsList = make("ScrollingFrame", { Parent = el.results, Position = UDim2.fromOffset(16, 60), Size = UDim2.new(1, -32, 1, -76), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, {
+	el.resultsList = make("ScrollingFrame", { Parent = el.results, Position = UDim2.fromOffset(12, 88), Size = UDim2.new(1, -24, 1, -100), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, {
 		make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 end
@@ -184,13 +229,29 @@ end
 function UI.init(opts)
 	onSettings = opts and opts.onSettings
 	actionCallback = opts and opts.onAction
-	gui = make("ScreenGui", { Name = "HopstormUI", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	gui = make("ScreenGui", { Name = "HopstormUI", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	buildHUD()
 	buildLobbyBar()
 	buildShop()
 	buildSettings()
 	buildResults()
 	gui.Parent = player:WaitForChild("PlayerGui")
+	local function resize()
+		local size = gui.AbsoluteSize
+		local compact = size.X < 812
+		el.header.Position = UDim2.new(0.5, 0, 0, 6)
+		el.lobby.Position = compact and UDim2.fromOffset(12, 78) or UDim2.fromOffset(14, 8)
+		el.feed.Visible = size.X >= 720 and size.Y > 420
+		el.held.Size = size.X < 420 and UDim2.fromOffset(68, 68) or UDim2.fromOffset(94, 94)
+		el.held.Position = UDim2.new(1, -10, 1, -12)
+		el.shop.Size = UDim2.new(1, -24, 1, -32)
+		local tabWidth = math.clamp(math.floor(size.X * 0.21), 74, 150)
+		el.tabs.Size = UDim2.new(0, tabWidth, 1, -68)
+		el.list.Position = UDim2.fromOffset(tabWidth + 20, 56)
+		el.list.Size = UDim2.new(1, -tabWidth - 32, 1, -68)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
 end
 
 --------------------------------------------------------------------------
@@ -201,7 +262,10 @@ function UI.setProfile(p)
 	if not p then
 		return
 	end
-	el.sparks.Text = string.format("Sparks: %d   Lv %d", p.Sparks, p.Level)
+	el.sparks.Text = string.format("%d Sparks   •   Lv %d", p.Sparks, p.Level)
+	local perLevel = math.max(p.XPPerLevel or 1, 1)
+	local progress = ((p.XP or 0) % perLevel) / perLevel
+	el.xp.Size = UDim2.new(progress, -24 * progress, 0, 4)
 	local r = p.Rank or {}
 	if (r.placementsLeft or 0) > 0 then
 		el.rank.Text = string.format("Ranked: placing (%d left)", r.placementsLeft)
@@ -228,6 +292,7 @@ function UI.refreshSettings()
 end
 
 function UI.toggleShop()
+	el.settings.Visible = false
 	el.shop.Visible = not el.shop.Visible
 	if el.shop.Visible then
 		UI.refreshShop()
@@ -261,10 +326,10 @@ local function shopRow(order, item)
 	make("Frame", { Parent = row, Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = Cosmetics.RarityColor[item.rarity] or PEARL }, { corner(3) })
 	label({ Parent = row, Position = UDim2.fromOffset(16, 4), Size = UDim2.new(0.5, -16, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, Text = item.name })
 	label({ Parent = row, Position = UDim2.fromOffset(16, 30), Size = UDim2.new(0.5, -16, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Cosmetics.RarityColor[item.rarity] or PEARL, Text = item.rarity .. (item.earnSource and ("  -  " .. earnText(item.earnSource)) or "") })
-	local x = -8
+	local x = 1
 	local function addBtn(text, color, fn)
-		local b = button({ Parent = row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, x, 0.5, 0), Size = UDim2.fromOffset(120, 38), Text = text, BackgroundColor3 = color }, fn)
-		x -= 128
+		local b = button({ Parent = row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(x, -4, 0.5, 0), Size = UDim2.new(0.25, -5, 0, 38), Text = text, BackgroundColor3 = color }, fn)
+		x -= 0.25
 		return b
 	end
 	if owned then
@@ -311,7 +376,7 @@ function UI.refreshShop()
 			table.insert(odds, string.format("%s %d%%", r, math.round((C.odds[r] or 0) * 100)))
 		end
 		label({ Parent = row, Position = UDim2.fromOffset(16, 38), Size = UDim2.new(0.62, 0, 0, 44), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.GothamBold, TextWrapped = true, Text = table.concat(odds, " - ") .. string.format(". Epic+ at least every %d, Legendary every %d. Sparks only.", C.pity.EpicOrBetterEvery, C.pity.LegendaryEvery) })
-		button({ Parent = row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(160, 44), Text = free > 0 and ("OPEN FREE (" .. free .. ")") or (C.priceSparks .. " Sparks") }, function()
+		button({ Parent = row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.new(0.32, -6, 0, 44), Text = free > 0 and ("OPEN FREE (" .. free .. ")") or (C.priceSparks .. " Sparks") }, function()
 			Remotes.ShopAction:FireServer({ op = "crate" })
 		end)
 		for i, p in Cosmetics.Catalog.products or {} do
@@ -319,7 +384,7 @@ function UI.refreshShop()
 				local owned = profile and profile.Flags and (profile.Flags["bought_" .. p.id] or profile.Flags[p.id])
 				local r2 = make("Frame", { Parent = el.list, LayoutOrder = 1 + i, Size = UDim2.new(1, -10, 0, 54), BackgroundColor3 = MIDNIGHT }, { corner(10) })
 				label({ Parent = r2, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(0.6, 0, 0, 32), TextXAlignment = Enum.TextXAlignment.Left, Text = p.name })
-				button({ Parent = r2, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(140, 38), Text = owned and "OWNED" or ("R$ " .. p.priceRobux), BackgroundColor3 = owned and PEARL or Color3.fromHex("#2EC4B6") }, function()
+				button({ Parent = r2, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.new(0.32, -6, 0, 38), Text = owned and "OWNED" or ("R$ " .. p.priceRobux), BackgroundColor3 = owned and PEARL or Color3.fromHex("#2EC4B6") }, function()
 					if not owned then
 						Remotes.ShopAction:FireServer({ op = "robux", id = p.id })
 					end
@@ -359,7 +424,13 @@ end
 -- Match flow
 --------------------------------------------------------------------------
 function UI.onMatchState(newState)
+	local entering = not ms or ms.phase ~= newState.phase
 	ms = newState
+	if entering and (ms.phase == "Countdown" or (ms.phase == "Racing" and not el.bar.Visible)) then
+		bestAtStart = profile and profile.Stats and profile.Stats.BestHeightM or 0
+		milestone = 0
+	end
+	el.header.Visible = ms.phase ~= "Results"
 	local inLobby = ms.phase == "Waiting" or ms.phase == "Intermission"
 	el.lobby.Visible = inLobby
 	el.shopBtn.Visible = inLobby
@@ -406,12 +477,12 @@ function UI.onFeed(item)
 	if type(item) ~= "table" then
 		return
 	end
-	local l = label({ Parent = el.feed, Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = item.kind == "elim" and Color3.fromHex("#FFB3B3") or PEARL, Text = item.text })
+	local l = label({ Parent = el.feed, BackgroundColor3 = NAVY, BackgroundTransparency = 0.15, Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = item.kind == "elim" and Color3.fromHex("#FFB3B3") or PEARL, Text = item.text })
 	task.delay(6, function()
 		l:Destroy()
 	end)
 	local kids = el.feed:GetChildren()
-	if #kids > 7 then
+	if #kids > 5 then
 		for _, c in kids do
 			if c:IsA("TextLabel") then
 				c:Destroy()
@@ -449,13 +520,24 @@ function UI.onResults(res)
 			c:Destroy()
 		end
 	end
-	el.resultsTitle.Text = res.ranked and "RANKED RESULTS" or "RESULTS"
+	el.resultsList.CanvasPosition = Vector2.new()
+	el.resultsTitle.Text = res.ranked and "RANKED RESULTS" or "RACE RESULTS"
+	el.summary.Text = "Highest climb wins"
 	for _, row in res.rows do
 		local me = row.userId == player.UserId
-		local f = make("Frame", { Parent = el.resultsList, LayoutOrder = row.place, Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = me and Color3.fromHex("#3A3570") or MIDNIGHT }, { corner(8) })
+		if me then
+			local record = res.rewards and row.heightM > bestAtStart
+			local nextGoal = (math.floor(row.heightM / 50) + 1) * 50
+			if bestAtStart > row.heightM and bestAtStart < nextGoal then
+				nextGoal = bestAtStart + 1
+			end
+			el.resultsTitle.Text = string.format("%s#%d   •   %d m", res.ranked and "RANKED   " or "", row.place, row.heightM)
+			el.summary.Text = string.format("%sNext target   %d m   (+%d m)", record and "NEW BEST!   " or "", nextGoal, nextGoal - row.heightM)
+		end
+		local f = make("Frame", { Parent = el.resultsList, LayoutOrder = row.place, Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = me and Color3.fromHex("#354A74") or MIDNIGHT }, { corner(8) })
 		local reason = REASON_TEXT[row.reason] or string.gsub(tostring(row.reason), "^Hazard:", "")
 		local text = string.format("%d.  %s   %d m   %s", row.place, row.name, row.heightM, reason)
-		label({ Parent = f, Position = UDim2.fromOffset(10, 4), Size = UDim2.new(0.62, 0, 1, -8), TextXAlignment = Enum.TextXAlignment.Left, Text = text, TextColor3 = row.place == 1 and YELLOW or PEARL })
+		label({ Parent = f, Position = UDim2.fromOffset(10, 4), Size = UDim2.new(0.56, -12, 1, -8), TextXAlignment = Enum.TextXAlignment.Left, Text = text, TextColor3 = row.place == 1 and YELLOW or PEARL })
 		local rewards = {}
 		if res.rewards then
 			table.insert(rewards, "+" .. row.sparks .. " Sparks")
@@ -463,9 +545,9 @@ function UI.onResults(res)
 		if row.rpDelta then
 			table.insert(rewards, (row.rpDelta >= 0 and "+" or "") .. row.rpDelta .. " RP")
 		end
-		label({ Parent = f, Position = UDim2.new(0.62, 0, 0, 6), Size = UDim2.new(0.26, 0, 1, -12), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = MINT, Text = table.concat(rewards, "  ") })
+		label({ Parent = f, Position = UDim2.new(0.56, 0, 0, 6), Size = UDim2.new(0.25, -4, 1, -12), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = MINT, Text = table.concat(rewards, "  ") })
 		if not me then
-			button({ Parent = f, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.new(0.1, 0, 0, 28), Text = "Report", BackgroundColor3 = PEARL }, function()
+			button({ Parent = f, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.new(0.18, -4, 0, 28), Text = "Report", BackgroundColor3 = PEARL }, function()
 				Remotes.Report:FireServer({ userId = row.userId, reason = "cheating" })
 				UI.toast("Thanks, the report was sent with the match data.", 3)
 			end)
@@ -486,6 +568,14 @@ end
 -- Per-frame HUD (called by Main with RaceClient read-outs)
 --------------------------------------------------------------------------
 local lastCount = nil
+local function steerHint()
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		return "Hold left or right to steer"
+	elseif UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled then
+		return "Stick to steer   •   A for shield"
+	end
+	return "A / D steer   •   W / S look   •   Space shield"
+end
 function UI.update(info)
 	if not ms then
 		return
@@ -493,14 +583,14 @@ function UI.update(info)
 	local now = workspace:GetServerTimeNow()
 	local phase = ms.phase
 	if phase == "Waiting" then
-		el.top.Text = "Waiting for players..."
+		el.top.Text = "HOPSTORM"
 		el.sub.Text = string.format("Need %d to start", Config.Match.MinPlayers)
 	elseif phase == "Intermission" then
 		el.top.Text = "Next race in " .. fmtTime(ms.endsAt - now)
-		el.sub.Text = "Squall Race - climb, survive, outlast"
+		el.sub.Text = steerHint()
 	elseif phase == "Countdown" then
-		el.top.Text = "Get ready!"
-		el.sub.Text = ms.ranked and "RANKED" or ""
+		el.top.Text = ms.ranked and "RANKED   •   Get ready!" or "Get ready!"
+		el.sub.Text = steerHint()
 	elseif phase == "Racing" then
 		el.top.Text = fmtTime(ms.endsAt - now)
 		local alive = 0
@@ -509,7 +599,8 @@ function UI.update(info)
 				alive += 1
 			end
 		end
-		el.sub.Text = string.format("%d left%s", alive, info.spectating and "   (spectating: Q / E to switch)" or "")
+		local spectate = UserInputService.KeyboardEnabled and "   •   Q / E to switch" or "   •   Watching"
+		el.sub.Text = string.format("%d left%s", alive, info.spectating and spectate or "")
 	elseif phase == "Results" then
 		el.top.Text = "Results"
 		el.sub.Text = ""
@@ -522,8 +613,10 @@ function UI.update(info)
 		el.countdown.Text = left > 0 and tostring(left) or "GO!"
 		if left ~= lastCount then
 			lastCount = left
-			el.countdown.Size = UDim2.fromOffset(360, 190)
-			TweenService:Create(el.countdown, TweenInfo.new(0.3), { Size = UDim2.fromOffset(300, 160) }):Play()
+			if not reduced() then
+				el.countdown.Size = UDim2.fromOffset(254, 148)
+				TweenService:Create(el.countdown, TweenInfo.new(0.26), { Size = UDim2.fromOffset(210, 122) }):Play()
+			end
 		end
 	elseif phase == "Racing" and ms.goTime and now - ms.goTime < 0.8 then
 		el.countdown.Visible = true
@@ -535,20 +628,32 @@ function UI.update(info)
 	-- in-race HUD
 	local s = info.state
 	local racing = phase == "Racing" or phase == "Countdown"
-	el.height.Visible = racing and s ~= nil
+	el.altimeter.Visible = racing and s ~= nil
 	el.warn.Visible = false
 	el.held.Visible = false
 	if racing and s then
-		el.height.Text = string.format("%d m", math.floor(s.maxY / Config.STUDS_PER_METRE))
+		local metres = math.floor(s.maxY / Config.STUDS_PER_METRE)
+		local stage = math.floor(metres / 50)
+		local goal = (stage + 1) * 50
+		el.height.Text = string.format("%d m", metres)
+		el.goal.Text = string.format("%d m to %d m", goal - metres, goal)
+		el.fill.Size = UDim2.fromScale((metres % 50) / 50, 1)
+		if stage > milestone and s.alive then
+			milestone = stage
+			if not reduced() then
+				el.height.TextColor3 = YELLOW
+				TweenService:Create(el.height, TweenInfo.new(1.2), { TextColor3 = PEARL }):Play()
+			end
+		end
 		local d = info.squallDistance
 		if s.alive and d and d < 25 then
 			el.warn.Visible = true
 			el.warn.Text = string.format("SQUALL %d m BELOW", math.max(0, math.floor(d / Config.STUDS_PER_METRE)))
 		end
 		local touch = UserInputService.TouchEnabled
-		if s.alive and (s.held or touch) then
+		if s.alive and s.held then
 			el.held.Visible = true
-			el.held.Text = s.held == "BubbleShield" and "SHIELD\n(Action)" or (s.held == "Featherfall" and "FEATHER\n(auto)" or "ACTION")
+			el.held.Text = s.held == "BubbleShield" and ("SHIELD\n" .. (touch and "TAP" or (UserInputService.KeyboardEnabled and "SPACE" or "A"))) or (s.held == "Featherfall" and "FEATHER\n(auto)" or "ACTION")
 		end
 	end
 

@@ -7,7 +7,7 @@
 	* Keeps an input + state history so that when an authoritative server
 	  snapshot disagrees, it rewinds to the snapshot and replays its inputs.
 	* Draws other racers from 10 Hz world packets, interpolated ~120 ms back.
-	* Side-view camera that only moves up; spectates after elimination.
+	* Rising side-view camera with a small look offset; spectates after elimination.
 ]]
 
 local Players = game:GetService("Players")
@@ -33,6 +33,10 @@ local R = Config.Physics.HitRadius
 local HALF = Config.Physics.PlayWidth / 2
 local HISTORY = 240
 local INTERP_DELAY = 0.12
+local LOOK_RANGE = 3
+local HOPPER_Z = -2
+local CAMERA_OFFSET = Vector3.new(0, 0, -CAM.Distance)
+local SCREEN_RIGHT_X = CFrame.lookAt(CAMERA_OFFSET, Vector3.zero).RightVector.X
 
 local ms = nil -- latest MatchState
 local world, view = nil, nil
@@ -45,6 +49,8 @@ local lastSend = 0
 local others = {} -- [userId] = {buf = {...}, view = HopperView, lastBounces}
 local myView = nil
 local camY = 0
+local lookTarget, lookOffset = 0, 0
+local fallLine = nil
 local spectateIndex = 1
 local listeners = { events = {}, eliminated = {} }
 local settings = { ReduceEffects = false, OpponentCosmetics = "Full" }
@@ -99,6 +105,11 @@ end
 
 local function teardown()
 	clearOthers()
+	lookTarget, lookOffset = 0, 0
+	if fallLine then
+		fallLine:Destroy()
+		fallLine = nil
+	end
 	if myView then
 		myView:destroy()
 		myView = nil
@@ -131,6 +142,18 @@ local function setupMatch()
 	prevState = state and Sim.copy(state) or nil
 	camY = R + CAM.LookAhead
 	if isRacer then
+		fallLine = Instance.new("Part")
+		fallLine.Name = "FallLimit"
+		fallLine.Anchored = true
+		fallLine.CanCollide = false
+		fallLine.CanQuery = false
+		fallLine.CanTouch = false
+		fallLine.CastShadow = false
+		fallLine.Color = Color3.fromRGB(255, 106, 119)
+		fallLine.Material = Enum.Material.Neon
+		fallLine.Size = Vector3.new(2 * HALF, 0.12, 0.08)
+		fallLine.Transparency = 1
+		fallLine.Parent = workspace
 		myView = HopperView.new({
 			name = player.DisplayName,
 			tier = player:GetAttribute("Tier"),
@@ -158,7 +181,6 @@ local function setupMatch()
 	end
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = math.deg(2 * math.atan(CAM.HalfHeight / CAM.Distance))
 end
 
 function RaceClient.onMatchState(newState)
@@ -214,6 +236,8 @@ local function onSnapshot(snap)
 		prevState = Sim.copy(server)
 		if wasAlive and not server.alive then
 			handleEvents({ { "dead", server.reason } }, false)
+		elseif not wasAlive and server.alive and ms.phase == "Racing" then
+			Input.setEnabled(true)
 		end
 		return
 	end
@@ -233,6 +257,9 @@ local function onSnapshot(snap)
 	prevState = Sim.copy(state)
 	if wasAlive and not state.alive then
 		handleEvents({ { "dead", state.reason } }, false)
+	elseif not wasAlive and state.alive and ms.phase == "Racing" then
+		-- A correction can undo a predicted fall. Restore controls immediately.
+		Input.setEnabled(true)
 	end
 end
 
@@ -329,7 +356,12 @@ local function onRender(dt)
 	if state and racing and state.alive then
 		local target = math.min(Config.Match.Duration * TICK, math.floor(t * TICK))
 		local steps = 0
-		local steer, action = Input.sample()
+		local steer, action = 0, false
+		-- A high-refresh display may render several frames between ticks.
+		-- Consume a queued shield press only when it can enter a packet.
+		if state.tick < target then
+			steer, action, lookTarget = Input.sample(SCREEN_RIGHT_X)
+		end
 		while state.tick < target and steps < 30 do
 			prevState = Sim.copy(state)
 			local code = Sim.encode(steer, action)
@@ -356,7 +388,7 @@ local function onRender(dt)
 		local y = a.y + (b.y - a.y) * alpha
 		local flags = (b.flyT > 0 and 1 or 0) + (b.shieldT > 0 and 2 or 0) + (b.coil > 0 and 4 or 0)
 		if b.alive or ms.phase == "Countdown" then
-			myView:set(view:toWorld(x, y, -2), b.vx, flags)
+			myView:set(view:toWorld(x, y, HOPPER_Z), b.vx, flags)
 			myView:setVisible(true)
 		else
 			myView:setVisible(false)
@@ -398,16 +430,39 @@ local function onRender(dt)
 	RaceClient.spectating = specUid
 	local desired = (focusY or (camY - CAM.LookAhead)) + CAM.LookAhead
 	if state and state.alive then
-		camY = math.max(camY, desired)
+		-- Sim already tracks the peak. A second maximum here would preserve
+		-- an invalid predicted bounce even after the server corrected it.
+		camY = desired
 	else
 		camY = camY + (desired - camY) * math.min(1, dt * 4)
 	end
 	local cam = workspace.CurrentCamera
-	local center = view:toWorld(0, camY, 0)
+	-- Looking around never changes the simulated camera or elimination height.
+	local active = state and state.alive and racing
+	local goal = active and lookTarget * LOOK_RANGE or 0
+	lookOffset += (goal - lookOffset) * (1 - math.exp(-14 * dt))
+	local renderY = camY + lookOffset
+	local center = view:toWorld(0, renderY, 0)
+	local viewport = cam.ViewportSize
+	local aspect = viewport.X / math.max(1, viewport.Y)
+	-- Keep the full wrap width on portrait screens and the fall limit in
+	-- frame even looking up. Measure at the player plane, closer than the tower.
+	local halfHeight = math.max(CAM.HalfHeight, CAM.DeathBelow + CAM.LookAhead + LOOK_RANGE + R,
+		(HALF + R) / math.max(0.25, aspect))
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.CFrame = CFrame.lookAt(center - Vector3.new(0, 0, CAM.Distance), center)
+	cam.FieldOfView = math.deg(2 * math.atan(halfHeight / (CAM.Distance + HOPPER_Z)))
+	cam.CFrame = CFrame.lookAt(center + CAMERA_OFFSET, center)
+	if fallLine then
+		if active and state.camY - CAM.DeathBelow > Sim.squallY(t) then
+			fallLine.Position = view:toWorld(0, state.camY - CAM.DeathBelow, HOPPER_Z)
+			local clearance = state.y - (state.camY - CAM.DeathBelow)
+			fallLine.Transparency = 0.12 + 0.55 * math.clamp(clearance / 12, 0, 1)
+		else
+			fallLine.Transparency = 1
+		end
+	end
 
-	view:update(t, camY, state)
+	view:update(t, renderY, state)
 end
 
 --------------------------------------------------------------------------

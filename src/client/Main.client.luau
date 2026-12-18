@@ -15,6 +15,7 @@ local Sim = require(Shared.Sim)
 local Input = require(script.Parent.Input)
 local RaceClient = require(script.Parent.RaceClient)
 local UI = require(script.Parent.UI)
+local Music = require(script.Parent.Music)
 
 UI.init({
 	onAction = function()
@@ -29,6 +30,7 @@ RaceClient.start()
 Remotes.MatchState.OnClientEvent:Connect(function(ms)
 	RaceClient.onMatchState(ms)
 	UI.onMatchState(ms)
+	Music.onMatchState(ms)
 end)
 Remotes.Results.OnClientEvent:Connect(UI.onResults)
 Remotes.Feed.OnClientEvent:Connect(UI.onFeed)
@@ -49,6 +51,7 @@ local DEATH_TEXT = {
 	AFK = "Removed for being AFK",
 }
 RaceClient.onEvent(function(kind, arg)
+	Music.onEvent(kind, arg)
 	if kind == "power" then
 		UI.toast(POWER_TEXT[arg] or arg, 2)
 	elseif kind == "shieldPop" then
@@ -75,6 +78,7 @@ end)
 
 RunService.RenderStepped:Connect(function()
 	local s = RaceClient.localState()
+	Music.update(RaceClient.squallDistance())
 	UI.update({
 		state = s,
 		heights = RaceClient.heights,
@@ -107,5 +111,6 @@ task.spawn(function()
 	if init.match then
 		RaceClient.onMatchState(init.match)
 		UI.onMatchState(init.match)
+		Music.onMatchState(init.match)
 	end
 end)
