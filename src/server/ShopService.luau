@@ -33,7 +33,7 @@ local ShopService = {}
 local PRODUCT_GRANTS = {
 	pass_s1_premium = { flags = { "pass_s1_premium" }, items = {} },
 	bundle_hopper = { items = { "hop_dynamo" } },
-	starter_pack = { items = { "trail_dandelion_fluff" }, sparks = 1000, crates = 2, oneTime = true },
+	starter_pack = { items = { "trail_dandelion_fluff", "puff_petal_pop" }, oneTime = true },
 }
 
 local productToGrant = {} -- [productId] = {kind = "item"|"product", id}
@@ -217,8 +217,13 @@ local function onShopAction(player, req)
 		end
 		if product then
 			local g = PRODUCT_GRANTS[id]
-			if not g or product.type ~= "DeveloperProduct" then
+			if id ~= "starter_pack" or not g or product.type ~= "DeveloperProduct" then
 				return reply(player, false, "Not available.")
+			end
+			for _, itemId in g.items do
+				if data.Owned[itemId] then
+					return reply(player, false, "You own part of this pack. Pick the other item separately.")
+				end
 			end
 			if g.oneTime and data.Flags["bought_" .. id] then
 				return reply(player, false, "You already bought this.")

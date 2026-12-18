@@ -92,6 +92,38 @@ function TowerView:toWorld(x, y, z)
 	return self.origin + Vector3.new(x, y, z or 0)
 end
 
+function TowerView:setRecord(metres)
+	if metres <= 0 then return end
+	local y = (metres + 1) * Config.STUDS_PER_METRE
+	local marker = newPart(self.folder, {
+		Name = "PersonalTarget",
+		Size = Vector3.new(0.25, 0.25, 0.25),
+		Position = self:toWorld(-HALF + 3, y, 1),
+		Transparency = 1,
+	})
+	local flag = Instance.new("BillboardGui")
+	flag.Size = UDim2.fromOffset(100, 23)
+	flag.Parent = marker
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1,1)
+	text.BackgroundColor3 = Color3.fromHex("#302B61")
+	text.TextColor3 = Color3.fromHex("#FFDA61")
+	text.Font = Enum.Font.FredokaOne
+	text.TextSize = 14
+	text.Text = "BEAT  " .. metres .. " m"
+	text.Parent = flag
+	Instance.new("UICorner", text)
+	for i = -4, 4 do
+		newPart(self.folder, {
+			Name = "RecordDash", Position = self:toWorld(i * 4, y, 2),
+			Size = Vector3.new(1.8, 0.1, 0.1), Material = Enum.Material.Neon,
+			Color = text.TextColor3, Transparency = 0.42,
+		})
+	end
+	self.recordFlag = flag
+	self.recordY = y
+end
+
 function TowerView:_buildStatic()
 	local o = self.origin
 	local panel = newPart(self.folder, {
@@ -222,6 +254,9 @@ end
 
 -- t = race time (s), camY = camera centre (studs), local state may be nil
 function TowerView:update(t, camY, localState)
+	if self.recordFlag then
+		self.recordFlag.Enabled = localState ~= nil and localState.alive and localState.maxY < self.recordY
+	end
 	local gen = self.gen
 	local y0, y1 = camY - STREAM_BELOW, camY + STREAM_ABOVE
 	local platforms = gen:PlatformsBetween(y0 - 5, y1)

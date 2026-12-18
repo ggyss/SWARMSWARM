@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Cosmetics = require(Shared.Cosmetics)
 local Remotes = require(Shared.Remotes)
+local HopperView = require(script.Parent.HopperView)
 
 local UI = {}
 
@@ -37,6 +38,8 @@ local ms = nil
 local gui
 local el = {}
 local currentTab = "Hopper"
+local previewId, previewModel, previewStarted
+local previewRows = {}
 local onSettings = nil
 local actionCallback = nil
 
@@ -169,6 +172,30 @@ local function buildLobbyBar()
 	end)
 end
 
+local function releasePreview()
+	if previewModel then
+		previewModel:Destroy()
+		previewModel = nil
+	end
+end
+
+local function layoutShop()
+	local size = gui.AbsoluteSize
+	local tabWidth = math.clamp(math.floor(size.X * 0.21), 74, 150)
+	local height = currentTab == "Hopper" and math.clamp(math.floor(size.Y * 0.24), 92, 152) or 0
+	local offset = height > 0 and height + 8 or 0
+	local portrait = math.max(0, math.min(height - 8, math.max(68, math.floor((size.X - tabWidth - 56) * 0.38))))
+	el.tabs.Size = UDim2.new(0, tabWidth, 1, -68)
+	el.preview.Visible = height > 0
+	el.preview.Position = UDim2.fromOffset(tabWidth + 20, 56)
+	el.preview.Size = UDim2.new(1, -tabWidth - 42, 0, height)
+	el.viewport.Size = UDim2.fromOffset(portrait, portrait)
+	el.previewInfo.Position = UDim2.fromOffset(portrait + 6, 4)
+	el.previewInfo.Size = UDim2.new(1, -portrait - 14, 1, -8)
+	el.list.Position = UDim2.fromOffset(tabWidth + 20, 56 + offset)
+	el.list.Size = UDim2.new(1, -tabWidth - 32, 1, -68 - offset)
+end
+
 local function buildShop()
 	el.shop = make("Frame", { Name = "Shop", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(0.7, 0, 0.72, 0), BackgroundColor3 = NAVY, BackgroundTransparency = 0.05, Visible = false }, { corner(16), make("UISizeConstraint", { MaxSize = Vector2.new(900, 640) }) })
 	label({ Parent = el.shop, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(0.5, 0, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = YELLOW, Text = "BOUTIQUE" })
@@ -184,12 +211,36 @@ local function buildShop()
 	for _, slot in tabs do
 		button({ Parent = el.tabs, Size = UDim2.new(1, -8, 0, 40), Text = slot, BackgroundColor3 = MIDNIGHT, TextColor3 = PEARL }, function()
 			currentTab = slot
+			el.list.CanvasPosition = Vector2.zero
 			UI.refreshShop()
 		end)
 	end
 	el.list = make("ScrollingFrame", { Parent = el.shop, Position = UDim2.fromOffset(172, 56), Size = UDim2.new(1, -184, 1, -68), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, {
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
+	el.preview = card(el.shop, "FittingRoom", Vector2.zero, UDim2.new(), UDim2.new(), MINT)
+	el.viewport = make("ViewportFrame", {
+		Name = "HopperPreview", Parent = el.preview, BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0),
+		Ambient = Color3.fromRGB(185, 182, 210), LightColor = Color3.fromRGB(255, 246, 218),
+		LightDirection = Vector3.new(-1, -2, 2),
+	})
+	el.previewCamera = make("Camera", {
+		Parent = el.viewport, FieldOfView = 32,
+		CFrame = CFrame.lookAt(Vector3.new(0, 0.4, -7.1), Vector3.new(0, 0.1, 0)),
+	})
+	el.viewport.CurrentCamera = el.previewCamera
+	el.previewInfo = make("Frame", { Parent = el.preview, BackgroundTransparency = 1 })
+	el.previewName = label({ Parent = el.previewInfo, Size = UDim2.new(1, 0, 1, -44), Text = "" })
+	make("UITextSizeConstraint", { Parent = el.previewName, MaxTextSize = 29 })
+	el.previewActions = make("Frame", { Parent = el.previewInfo, BackgroundTransparency = 1,
+		Position = UDim2.new(0, 0, 1, -44), Size = UDim2.new(1, 0, 0, 44) })
+	el.shop:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not el.shop.Visible then
+			releasePreview()
+			previewId = nil
+		end
+	end)
 end
 
 local function buildSettings()
@@ -245,10 +296,7 @@ function UI.init(opts)
 		el.held.Size = size.X < 420 and UDim2.fromOffset(68, 68) or UDim2.fromOffset(94, 94)
 		el.held.Position = UDim2.new(1, -10, 1, -12)
 		el.shop.Size = UDim2.new(1, -24, 1, -32)
-		local tabWidth = math.clamp(math.floor(size.X * 0.21), 74, 150)
-		el.tabs.Size = UDim2.new(0, tabWidth, 1, -68)
-		el.list.Position = UDim2.fromOffset(tabWidth + 20, 56)
-		el.list.Size = UDim2.new(1, -tabWidth - 32, 1, -68)
+		layoutShop()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
@@ -319,19 +367,10 @@ local function earnText(source)
 	return map[kind] and string.format(map[kind], a) or "Earned in game"
 end
 
-local function shopRow(order, item)
+-- Only the separate action controls send a shop request. Selecting a skin is local.
+local function itemActions(item, addBtn)
 	local owned = profile and profile.Owned[item.id]
 	local equipped = profile and profile.Equipped[item.slot] == item.id
-	local row = make("Frame", { Parent = el.list, LayoutOrder = order, Size = UDim2.new(1, -10, 0, 54), BackgroundColor3 = MIDNIGHT }, { corner(10) })
-	make("Frame", { Parent = row, Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = Cosmetics.RarityColor[item.rarity] or PEARL }, { corner(3) })
-	label({ Parent = row, Position = UDim2.fromOffset(16, 4), Size = UDim2.new(0.5, -16, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, Text = item.name })
-	label({ Parent = row, Position = UDim2.fromOffset(16, 30), Size = UDim2.new(0.5, -16, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Cosmetics.RarityColor[item.rarity] or PEARL, Text = item.rarity .. (item.earnSource and ("  -  " .. earnText(item.earnSource)) or "") })
-	local x = 1
-	local function addBtn(text, color, fn)
-		local b = button({ Parent = row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(x, -4, 0.5, 0), Size = UDim2.new(0.25, -5, 0, 38), Text = text, BackgroundColor3 = color }, fn)
-		x -= 0.25
-		return b
-	end
 	if owned then
 		if equipped then
 			if Cosmetics.RequiredSlots[item.slot] then
@@ -360,7 +399,73 @@ local function shopRow(order, item)
 	end
 end
 
+local function tryOn(item)
+	if not el.shop.Visible or currentTab ~= "Hopper" then return end
+	if previewId ~= item.id or not previewModel then
+		releasePreview()
+		local view = HopperView.new({
+			name = item.name, equipped = { Hopper = item.id }, isLocal = true,
+			parent = el.viewport, reduce = true,
+		})
+		view.billboard.Enabled = false
+		previewModel = view.model
+		previewStarted = os.clock()
+		previewId = item.id
+	end
+	for id, b in previewRows do
+		b.Text = id == previewId and "Viewing" or "Try on"
+		b.BackgroundColor3 = id == previewId and MINT or LILAC
+	end
+	el.previewName.Text = item.name
+	el.previewName.TextColor3 = Cosmetics.RarityColor[item.rarity] or PEARL
+	el.previewActions:ClearAllChildren()
+	local buttons = {}
+	itemActions(item, function(text, color, fn)
+		local b = button({ Parent = el.previewActions, Text = text, BackgroundColor3 = color }, fn)
+		table.insert(buttons, b)
+	end)
+	for i, b in buttons do
+		b.Size = UDim2.new(1 / #buttons, -4, 1, 0)
+		b.Position = UDim2.fromScale((i - 1) / #buttons, 0)
+	end
+	if #buttons == 0 then
+		label({ Parent = el.previewActions, Size = UDim2.fromScale(1, 1),
+			TextColor3 = MINT, Text = earnText(item.earnSource) })
+	end
+end
+
+local function shopRow(order, item)
+	local hopper = item.slot == "Hopper"
+	local width = hopper and 0.64 or 0.5
+	local row = make("Frame", { Parent = el.list, LayoutOrder = order, Size = UDim2.new(1, -10, 0, 54), BackgroundColor3 = MIDNIGHT }, { corner(10) })
+	make("Frame", { Parent = row, Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = Cosmetics.RarityColor[item.rarity] or PEARL }, { corner(3) })
+	label({ Parent = row, Position = UDim2.fromOffset(16, 4), Size = UDim2.new(width, -16, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, Text = item.name })
+	local detail = item.earnSource and earnText(item.earnSource)
+	if hopper then
+		if profile and profile.Owned[item.id] then
+			detail = profile.Equipped.Hopper == item.id and "Equipped" or "Owned"
+		elseif item.priceRobux then
+			detail = "R$ " .. item.priceRobux
+		end
+	end
+	label({ Parent = row, Position = UDim2.fromOffset(16, 30), Size = UDim2.new(width, -16, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextColor3 = Cosmetics.RarityColor[item.rarity] or PEARL, Text = item.rarity .. (detail and ("  -  " .. detail) or "") })
+	if hopper then
+		previewRows[item.id] = button({ Parent = row, AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.new(0.36, -6, 0, 44), Text = "Try on",
+			BackgroundColor3 = LILAC }, function() tryOn(item) end)
+		return
+	end
+	local x = 1
+	itemActions(item, function(text, color, fn)
+		button({ Parent = row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(x, -4, 0.5, 0), Size = UDim2.new(0.25, -5, 0, 38), Text = text, BackgroundColor3 = color }, fn)
+		x -= 0.25
+	end)
+end
+
 function UI.refreshShop()
+	layoutShop()
+	table.clear(previewRows)
+	if currentTab ~= "Hopper" then releasePreview() end
 	for _, c in el.list:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
@@ -380,7 +485,8 @@ function UI.refreshShop()
 			Remotes.ShopAction:FireServer({ op = "crate" })
 		end)
 		for i, p in Cosmetics.Catalog.products or {} do
-			if p.type == "DeveloperProduct" then
+			if p.type == "DeveloperProduct" and p.id == "starter_pack" and profile
+				and not profile.Owned.trail_dandelion_fluff and not profile.Owned.puff_petal_pop then
 				local owned = profile and profile.Flags and (profile.Flags["bought_" .. p.id] or profile.Flags[p.id])
 				local r2 = make("Frame", { Parent = el.list, LayoutOrder = 1 + i, Size = UDim2.new(1, -10, 0, 54), BackgroundColor3 = MIDNIGHT }, { corner(10) })
 				label({ Parent = r2, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(0.6, 0, 0, 32), TextXAlignment = Enum.TextXAlignment.Left, Text = p.name })
@@ -407,6 +513,10 @@ function UI.refreshShop()
 	end)
 	for i, item in items do
 		shopRow(i, item)
+	end
+	if currentTab == "Hopper" and items[1] then
+		local selected = previewId or (profile and profile.Equipped.Hopper)
+		tryOn((selected and Cosmetics.get(selected)) or items[1])
 	end
 	if currentTab == "Emote" or currentTab == "LobbyPet" or currentTab == "ResultsPose" then
 		label({ Parent = el.list, LayoutOrder = 999, Size = UDim2.new(1, -10, 0, 26), Font = Enum.Font.GothamBold, TextColor3 = PEARL, Text = "Shown in the lobby and results only (coming in the next update)." })
@@ -553,7 +663,7 @@ function UI.onResults(res)
 				nextGoal = bestAtStart + 1
 			end
 			el.resultsTitle.Text = string.format("%s#%d   •   %d m", res.ranked and "RANKED   " or "", row.place, row.heightM)
-			el.summary.Text = string.format("%sNext target   %d m   (+%d m)", record and "NEW BEST!   " or "", nextGoal, nextGoal - row.heightM)
+			el.summary.Text = string.format("%sNext target %d m   •   Best streak %d", record and "NEW BEST!   " or "", nextGoal, row.peakChain or 0)
 		end
 		local f = make("Frame", { Parent = el.resultsList, LayoutOrder = row.place, Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = me and Color3.fromHex("#354A74") or MIDNIGHT }, { corner(8) })
 		local reason = REASON_TEXT[row.reason] or string.gsub(tostring(row.reason), "^Hazard:", "")
@@ -597,6 +707,12 @@ local function steerHint()
 	return "A / D steer   •   W / S look   •   Space shield"
 end
 function UI.update(info)
+	if previewModel and el.shop.Visible and currentTab == "Hopper" then
+		local t = reduced() and 0 or os.clock() - previewStarted
+		local focus = Vector3.new(0, 0.1, 0)
+		local orbit = CFrame.Angles(0, 0.85 * math.sin(t * 1.6), 0)
+		el.previewCamera.CFrame = CFrame.lookAt(focus + orbit * Vector3.new(0, 0.3, -7.1), focus)
+	end
 	if not ms then
 		return
 	end

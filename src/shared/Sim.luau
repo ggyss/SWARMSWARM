@@ -140,6 +140,9 @@ function Sim.newState()
 		vx = 0,
 		vy = 0,
 		camY = R,
+		chain = 0,
+		peakChain = 0,
+		highestPad = 0,
 		maxY = 0, -- best foot height (studs)
 		alive = true,
 		reason = nil,
@@ -215,7 +218,10 @@ function Sim.differs(a, b): boolean
 	if a.sparks ~= b.sparks or a.stomps ~= b.stomps or a.bounces ~= b.bounces then
 		return true
 	end
-	return math.abs(a.x - b.x) > EPS
+	return a.chain ~= b.chain or a.peakChain ~= b.peakChain
+		or math.abs(a.highestPad - b.highestPad) > EPS
+		or math.abs(a.camY - b.camY) > EPS
+		or math.abs(a.x - b.x) > EPS
 		or math.abs(a.y - b.y) > EPS
 		or math.abs(a.vx - b.vx) > EPS
 		or math.abs(a.vy - b.vy) > EPS
@@ -348,6 +354,15 @@ function Sim.step(world, s, code: number)
 			if KINDS[best.kind].singleUse then
 				s.broken[best.id] = true
 			end
+			-- A chain counts new platform heights only. Riding a lift cannot farm it.
+			if best.y > s.highestPad then
+				s.highestPad = best.y
+				s.chain += 1
+				s.peakChain = math.max(s.chain, s.peakChain)
+				if s.chain % 5 == 0 then emit({ "chain", s.chain }) end
+			else
+				s.chain = 0
+			end
 			s.bounces += 1
 			emit({ "bounce", best.id })
 		end
@@ -445,14 +460,20 @@ function Sim.step(world, s, code: number)
 	if foot > s.maxY then
 		s.maxY = foot
 	end
-	if s.y > s.camY then
-		s.camY = s.y
+	-- Scroll in the shared 60 Hz simulation. Only the foot height scores.
+	local elapsed = math.max(0, t1 - CAM.ScrollDelay)
+	local drift = 0
+	if elapsed > 0 then
+		local ramp = math.min(1, elapsed / CAM.ScrollRamp)
+		drift = (CAM.ScrollStart + (CAM.ScrollEnd - CAM.ScrollStart) * ramp) * DT
 	end
+	s.camY = math.max(s.y, s.camY + drift)
 	if not death and s.y < s.camY - CAM.DeathBelow then
 		if s.held == "Featherfall" and rescue(world, s, t1) then
+			s.chain = 0
 			emit({ "feather" })
 		else
-			death = "Fell"
+			death = s.y >= s.maxY + R - CAM.DeathBelow and "Outpaced" or "Fell"
 		end
 	end
 	if not death and s.y - R < Sim.squallY(t1) then

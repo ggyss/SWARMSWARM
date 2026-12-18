@@ -136,6 +136,7 @@ local function setupMatch()
 	for _, r in ms.roster do
 		if r.userId == player.UserId then
 			isRacer = true
+			view:setRecord(r.bestM or 0)
 		end
 	end
 	state = isRacer and Sim.newState() or nil
@@ -394,7 +395,7 @@ local function onRender(dt)
 			myView:setVisible(false)
 		end
 		if b.alive then
-			focusY = b.camY
+			focusY = a.camY + (b.camY - a.camY) * alpha
 		end
 	end
 
@@ -456,6 +457,7 @@ local function onRender(dt)
 		if active and state.camY - CAM.DeathBelow > Sim.squallY(t) then
 			fallLine.Position = view:toWorld(0, state.camY - CAM.DeathBelow, HOPPER_Z)
 			local clearance = state.y - (state.camY - CAM.DeathBelow)
+			fallLine.Color = clearance < 6 and Color3.fromRGB(255,70,91) or Color3.fromRGB(255,153,124)
 			fallLine.Transparency = 0.12 + 0.55 * math.clamp(clearance / 12, 0, 1)
 		else
 			fallLine.Transparency = 1

@@ -111,7 +111,9 @@ end
 
 function Music.onEvent(kind, _arg)
 	local now = os.clock()
-	if kind == "bounce" and now - lastBounce > 0.14 then
+	if kind == "chain" then
+		flourish({root, root+4, root+7, root+12}, 0.11)
+	elseif kind == "bounce" and now - lastBounce > 0.14 then
 		lastBounce = now
 		tap(1.26, 0.09)
 		note(root - 5, 0.052)

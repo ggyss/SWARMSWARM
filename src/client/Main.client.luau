@@ -48,11 +48,14 @@ local POWER_TEXT = {
 local DEATH_TEXT = {
 	Squall = "Swallowed by the Squall!",
 	Fell = "You fell!",
+	Outpaced = "Keep climbing above the red line!",
 	AFK = "Removed for being AFK",
 }
 RaceClient.onEvent(function(kind, arg)
 	Music.onEvent(kind, arg)
-	if kind == "power" then
+	if kind == "chain" then
+		UI.toast(string.format("%d in a row!  •  Sky streak", arg), 1.2)
+	elseif kind == "power" then
 		UI.toast(POWER_TEXT[arg] or arg, 2)
 	elseif kind == "shieldPop" then
 		UI.toast("Shield saved you!", 1.5)

@@ -30,6 +30,18 @@ local Rating = require(Shared.Competitive.Rating)
 local DataService = require(script.Parent.DataService)
 
 local MatchService = {}
+local analytics = game:GetService("AnalyticsService")
+local attempts = {}
+local function measure(player, name, value)
+	if RunService:IsStudio() or not player.Parent then return end
+	task.defer(function()
+		if not player.Parent then return end
+		local ok, err = pcall(function()
+			analytics:LogCustomEvent(player, name, value)
+		end)
+		if not ok then warn("[Hopstorm] Analytics skipped", err) end
+	end)
+end
 
 local M = Config.Match
 local TICK = Config.TickRate
@@ -60,7 +72,7 @@ local function publicState()
 	local roster = {}
 	for _, uid in match.order do
 		local r = match.racers[uid]
-		table.insert(roster, { userId = uid, name = r.name })
+		table.insert(roster, { userId = uid, name = r.name, bestM = r.bestM })
 	end
 	return {
 		phase = match.phase,
@@ -157,6 +169,7 @@ local function eliminate(r, reason)
 	table.insert(match.eliminated, { userId = r.userId, tick = r.state.deathTick or r.state.tick, height = r.state.maxY })
 	local why = ({
 		Squall = "was swallowed by the Squall",
+		Outpaced = "fell behind the red line",
 		Fell = "fell off the screen",
 		Left = "left the match",
 		AFK = "was removed for being AFK",
@@ -192,7 +205,10 @@ local function advance(r, serverTick, force)
 		local events = Sim.step(match.world, s, code)
 		if events then
 			for _, e in events do
-				if e[1] == "dead" then
+				if e[1] == "bounce" and s.highestPad > 0 and not r.landed then
+					r.landed = true
+					measure(r.player, "FirstLandingSeconds", s.tick / TICK)
+				elseif e[1] == "dead" then
 					eliminate(r, e[2])
 				end
 			end
@@ -338,6 +354,9 @@ local function finishMatch()
 	for place, r in order do
 		local s = r.state
 		local heightM = Sim.heightMetres(s)
+		measure(r.player, "RunHeightM", heightM)
+		measure(r.player, "BestLandingChain", s.peakChain)
+		if s.reason == "Outpaced" then measure(r.player, "ScrollElimination", 1) end
 		local ahead = n - place
 		local sparks, xp = 0, 0
 		if rewardsOn then
@@ -352,6 +371,7 @@ local function finishMatch()
 			name = r.name,
 			place = place,
 			heightM = heightM,
+			peakChain = s.peakChain,
 			reason = s.alive and "Survived" or s.reason,
 			sparks = sparks,
 			xp = xp,
@@ -435,7 +455,7 @@ local function runOnce()
 	end
 
 	-- Intermission
-	setPhase("Intermission", now() + M.Intermission)
+	setPhase("Intermission", now() + (#readyPlayers() == 1 and M.SoloIntermission or M.Intermission))
 	while now() < match.endsAt do
 		task.wait(0.25)
 		if #readyPlayers() < M.MinPlayers then
@@ -465,6 +485,8 @@ local function runOnce()
 		match.racers[p.UserId] = r
 		table.insert(match.order, p.UserId)
 		DataService.pin(p.UserId)
+		local profile = DataService.get(p.UserId)
+		r.bestM = profile and profile.Stats.BestHeightM or 0
 		setFrozen(p, true)
 	end
 	match.ranked = Config.Ranked.Enabled and not isPrivateServer() and #match.order >= Config.Ranked.MinPlayers
@@ -476,6 +498,14 @@ local function runOnce()
 
 	-- Race
 	setPhase("Racing", match.goTime + M.Duration)
+	for _, racer in match.racers do
+		local p = racer.player
+		if p.Parent then
+			attempts[p] = (attempts[p] or 0) + 1
+			if attempts[p] == 1 then measure(p, "SessionFirstRun", 1) end
+			if attempts[p] == 2 then measure(p, "SessionSecondRun", 1) end
+		end
+	end
 	runRace()
 	-- anyone still alive at the end gets one last authoritative update
 	for _, r in match.racers do
@@ -485,9 +515,10 @@ local function runOnce()
 	end
 
 	-- Results
-	setPhase("Results", now() + M.Results)
+	local resultTime = #match.order == 1 and M.SoloResults or M.Results
+	setPhase("Results", now() + resultTime)
 	finishMatch()
-	task.wait(M.Results)
+	task.wait(resultTime)
 
 	for _, r in match.racers do
 		if r.player.Parent then
@@ -500,6 +531,7 @@ function MatchService.start()
 	Remotes.Input.OnServerEvent:Connect(onInput)
 
 	Players.PlayerRemoving:Connect(function(player)
+		attempts[player] = nil
 		lastInputAt[player] = nil
 		inputBudget[player] = nil
 		local r = match.racers[player.UserId]

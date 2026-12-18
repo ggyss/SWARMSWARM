@@ -48,6 +48,10 @@ Config.TickRate = 60 -- fixed simulation rate (client and server)
 Config.Camera = {
 	Distance = 72,
 	HalfHeight = 30,
+	ScrollDelay = 4, -- seconds of grace after GO
+	ScrollStart = 0.85, -- studs per second, independent of frame rate
+	ScrollEnd = 2.4,
+	ScrollRamp = 116,
 	LookAhead = 6, -- camera centre sits this far above the highest point reached
 	DeathBelow = 24, -- falling this far below the highest point = off the bottom of the screen
 }
@@ -67,6 +71,8 @@ Config.Match = {
 	Mode = "SquallRace",
 	MinPlayers = 1, -- set to 2+ for live servers; 1 lets you test solo in Studio
 	Intermission = 15,
+	SoloIntermission = 6,
+	SoloResults = 5,
 	Countdown = 3,
 	Duration = 180,
 	Results = 10,
