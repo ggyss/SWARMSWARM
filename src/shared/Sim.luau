@@ -345,7 +345,7 @@ function Sim.step(world, s, code: number)
 				s.coil -= 1
 			end
 			s.vy = PH.BounceVelocity * math.sqrt(mult)
-			if best.kind == "Crumble" then
+			if KINDS[best.kind].singleUse then
 				s.broken[best.id] = true
 			end
 			s.bounces += 1

@@ -35,6 +35,7 @@ end
 
 local KIND_COLOR = {
 	Leaf = hex(GC.Leaf),
+	Pop = hex(GC.Pop),
 	Drifter = hex(GC.Drifter),
 	Crumble = hex(GC.Crumble),
 	Fake = hex(GC.Fake),
@@ -249,7 +250,16 @@ function TowerView:update(t, camY, localState)
 		if broken[p.id] then
 			alpha = 1
 		elseif p.kind == "Blinker" then
-			alpha = solid and 0.1 or 0.85
+			-- Warn before turning intangible. Leave a faint trace for the return.
+			local cycle = (t / p.period + p.phase) % 1
+			local remaining = (p.solidFraction - cycle) * p.period
+			if not solid then
+				alpha = 0.94
+			elseif remaining < 0.38 then
+				alpha = 0.12 + 0.38 * (1 - remaining / 0.38)
+			else
+				alpha = 0.06
+			end
 		elseif p.kind == "Fake" then
 			alpha = 0.15
 		end

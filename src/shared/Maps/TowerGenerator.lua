@@ -162,6 +162,7 @@ function TowerGenerator.new(seed: number, config: any?)
 	self._lastPowerKindY = {}
 	self._hazardBands = 0
 	self._sparkBands = 0
+	self._introIndex = 1
 	self._gateIndex = 1
 	self._sorted = true
 
@@ -387,12 +388,22 @@ function TowerGenerator:_stepRoute()
 		if not K[k].route or not self:Unlocked(k, y) then
 			return false
 		end
-		if (K[k].timing) and not prevWaitable then
+		if K[k].timing and prev.kind ~= "Leaf" then
+			return false -- a stationary pad lets players wait out a blink
+		end
+		if not prevWaitable and K[k].singleUse then
 			return false -- rule 4
 		end
 		return true
 	end) or "Leaf"
+	local intro = cfg.IntroOrder and cfg.IntroOrder[self._introIndex]
 	if gate then
+		kind = "Leaf"
+	elseif prev.kind == "Blinker" then
+		kind = "Leaf"
+	elseif intro and prev.kind == "Leaf" and self:Unlocked(intro, y) then
+		kind = intro
+	elseif intro and self:Unlocked(intro, y) then
 		kind = "Leaf"
 	end
 
@@ -430,6 +441,7 @@ function TowerGenerator:_stepRoute()
 
 	local w = gate and math.max(14, lerp(C.PlatformWidth, d)) or lerp(C.PlatformWidth, d)
 	local p = self:_addPlatform(kind, x, y, w, true)
+	if kind == intro then self._introIndex += 1 end
 	p.ampX, p.ampY = ampX, ampY
 	p.dxFromPrev = sign * mag
 	p.reachBudget = reach
@@ -439,7 +451,7 @@ function TowerGenerator:_stepRoute()
 		p.period = lerp(C.LiftPeriod, d)
 	elseif kind == "Blinker" then
 		p.period = C.BlinkerCycle
-		p.solidFraction = C.BlinkerSolid / C.BlinkerCycle
+		p.solidFraction = (C.BlinkerSolid - 0.45 * d) / C.BlinkerCycle
 	end
 	p.phase = rng:next()
 	if gate then
@@ -491,7 +503,7 @@ function TowerGenerator:_decoysBetween(a, b, d: number)
 				p.period = lerp(C.LiftPeriod, d)
 			elseif kind == "Blinker" then
 				p.period = C.BlinkerCycle
-				p.solidFraction = C.BlinkerSolid / C.BlinkerCycle
+				p.solidFraction = (C.BlinkerSolid - 0.45 * d) / C.BlinkerCycle
 			end
 			table.insert(nearby, p)
 		end
@@ -525,7 +537,7 @@ function TowerGenerator:_genPowerUps(toY: number)
 		local anchor = nil
 		while self.route[i] do
 			local r = self.route[i]
-			if r.kind ~= "Blinker" and r.kind ~= "Crumble" and r.kind ~= "Springpad" then
+			if self.cfg.PlatformKinds[r.kind].waitable then
 				anchor = r
 				break
 			end

@@ -63,6 +63,13 @@ function PlatformArt.new(parent, p, hue)
 			shape("Drip", hue, V(w * 0.2, 1.22 + ((p.id + i) % 3) * 0.39, 0.72), i * w * 0.31, -1.01, -0.69, 0, smooth, true)
 		end
 		shape("Gloss", glint, V(w * 0.28, 0.18, 0.13), -w * 0.18, -0.43, -1.08, 0, smooth, true)
+	elseif kind == "Pop" then
+		for _, angle in {0, 60, -60} do
+			shape("Burst", cream, V(0.21, 1.12, 0.12), 0, -0.59, -1.1, angle)
+		end
+		for _, side in {-1,1} do
+			shape("Bubble", hue, V(0.7,0.7,0.7), side*w*0.28,-0.94,-0.6,0,smooth,true)
+		end
 	elseif kind == "Blinker" then
 		for i = -1, 1 do
 			shape("Pulse", ink, V(0.43, 0.43, 0.11), i * 0.84, -0.48, -1.04, 45)

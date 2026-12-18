@@ -423,9 +423,30 @@ end
 --------------------------------------------------------------------------
 -- Match flow
 --------------------------------------------------------------------------
+local lastCount
+local function clearCountdown()
+	el.countdown.Visible = false
+	el.countdown.Text = ""
+	lastCount = nil
+end
+
 function UI.onMatchState(newState)
 	local entering = not ms or ms.phase ~= newState.phase
 	ms = newState
+	if entering then
+		clearCountdown()
+		if ms.phase == "Racing" and ms.goTime then
+			-- Expire independently of render updates. Late joiners skip the banner.
+			local remaining = ms.goTime + 0.45 - workspace:GetServerTimeNow()
+			if remaining > 0 and remaining <= 0.55 then
+				el.countdown.Text = "GO!"
+				el.countdown.Visible = true
+				task.delay(remaining, function()
+					if el.countdown.Text == "GO!" then clearCountdown() end
+				end)
+			end
+		end
+	end
 	if entering and (ms.phase == "Countdown" or (ms.phase == "Racing" and not el.bar.Visible)) then
 		bestAtStart = profile and profile.Stats and profile.Stats.BestHeightM or 0
 		milestone = 0
@@ -567,7 +588,6 @@ end
 --------------------------------------------------------------------------
 -- Per-frame HUD (called by Main with RaceClient read-outs)
 --------------------------------------------------------------------------
-local lastCount = nil
 local function steerHint()
 	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		return "Hold left or right to steer"
@@ -607,10 +627,10 @@ function UI.update(info)
 	end
 
 	-- countdown
-	if phase == "Countdown" and ms.goTime then
+	if phase == "Countdown" and ms.goTime and now < ms.goTime then
 		local left = math.ceil(ms.goTime - now)
 		el.countdown.Visible = true
-		el.countdown.Text = left > 0 and tostring(left) or "GO!"
+		el.countdown.Text = tostring(left)
 		if left ~= lastCount then
 			lastCount = left
 			if not reduced() then
@@ -618,11 +638,8 @@ function UI.update(info)
 				TweenService:Create(el.countdown, TweenInfo.new(0.26), { Size = UDim2.fromOffset(210, 122) }):Play()
 			end
 		end
-	elseif phase == "Racing" and ms.goTime and now - ms.goTime < 0.8 then
-		el.countdown.Visible = true
-		el.countdown.Text = "GO!"
-	else
-		el.countdown.Visible = false
+	elseif phase ~= "Racing" or not ms.goTime or now >= ms.goTime + 0.45 then
+		if el.countdown.Visible then clearCountdown() end
 	end
 
 	-- in-race HUD
