@@ -15,6 +15,8 @@ local Sim = require(Shared.Sim)
 local Input = require(script.Parent.Input)
 local RaceClient = require(script.Parent.RaceClient)
 local UI = require(script.Parent.UI)
+local Brainrot = require(script.Parent.Brainrot)
+local RetentionUI = require(script.Parent.RetentionUI)
 local Celebrations = require(script.Parent.Celebrations)
 local Boards = require(script.Parent.Boards)
 
@@ -24,26 +26,39 @@ UI.init({
 	end,
 	onSettings = function(settings)
 		RaceClient.setSettings(settings)
+		Brainrot.setReduceEffects(settings and settings.ReduceEffects == true)
 	end,
 })
+Brainrot.init()
+RetentionUI.init()
 RaceClient.start()
 Celebrations.init()
 Boards.init()
 local lastPhase = "Waiting"
 
+local function setProfile(p)
+	UI.setProfile(p)
+	Celebrations.setProfile(p)
+	Brainrot.setProfile(p)
+	RetentionUI.setProfile(p)
+end
+
 Remotes.MatchState.OnClientEvent:Connect(function(ms)
 	RaceClient.onMatchState(ms)
 	UI.onMatchState(ms)
+	Brainrot.onMatchState(ms)
+	RetentionUI.onMatchState(ms)
 	Celebrations.onMatchState(ms)
 	Boards.onMatchState(ms)
 	lastPhase = ms.phase
 end)
-Remotes.Results.OnClientEvent:Connect(UI.onResults)
-Remotes.Feed.OnClientEvent:Connect(UI.onFeed)
-Remotes.ProfileUpdate.OnClientEvent:Connect(function(p)
-	UI.setProfile(p)
-	Celebrations.setProfile(p)
+Remotes.Results.OnClientEvent:Connect(function(res)
+	UI.onResults(res)
+	Brainrot.onResults(res)
+	task.spawn(RetentionUI.onResults, res)
 end)
+Remotes.Feed.OnClientEvent:Connect(UI.onFeed)
+Remotes.ProfileUpdate.OnClientEvent:Connect(setProfile)
 Remotes.Highlight.OnClientEvent:Connect(Celebrations.onHighlight)
 Remotes.Progress.OnClientEvent:Connect(function(report)
 	Celebrations.onProgress(report, UI.resultsCard())
@@ -63,6 +78,7 @@ local DEATH_TEXT = {
 	Fell = "You fell!",
 	AFK = "Removed for being AFK",
 }
+RaceClient.onEvent(Brainrot.onRaceEvent)
 RaceClient.onEvent(function(kind, arg)
 	if kind == "power" then
 		UI.toast(POWER_TEXT[arg] or arg, 2)
@@ -88,18 +104,20 @@ UserInputService.InputBegan:Connect(function(io, processed)
 	end
 end)
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
 	local s = RaceClient.localState()
 	if RaceClient.isRacer() then
 		Celebrations.raceUpdate(s, lastPhase)
 	end
-	UI.update({
+	local info = {
 		state = s,
 		heights = RaceClient.heights,
 		spectating = RaceClient.spectating,
 		squallDistance = RaceClient.squallDistance(),
 		squallY = Sim.squallY(RaceClient.raceTime()),
-	})
+	}
+	UI.update(info)
+	Brainrot.update(info, dt)
 end)
 
 -- handshake
@@ -120,12 +138,13 @@ task.spawn(function()
 		return
 	end
 	if init.profile then
-		UI.setProfile(init.profile)
-		Celebrations.setProfile(init.profile)
+		setProfile(init.profile)
 	end
 	if init.match then
 		RaceClient.onMatchState(init.match)
 		UI.onMatchState(init.match)
+		Brainrot.onMatchState(init.match)
+		RetentionUI.onMatchState(init.match)
 		Celebrations.onMatchState(init.match)
 		Boards.onMatchState(init.match)
 		lastPhase = init.match.phase

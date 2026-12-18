@@ -112,6 +112,12 @@ local function earned(source: string, stats): boolean
 	elseif kind == "pass" then
 		return stats.flags["pass_" .. string.lower(a) .. "_" .. b] == true
 			or (b == "premium:1" and stats.flags["pass_" .. string.lower(a) .. "_premium"] == true)
+	elseif kind == "streak" then
+		return n ~= nil and (stats.bestStreak or 0) >= n
+	elseif kind == "stickers" then
+		return n ~= nil and (stats.stickers or 0) >= n
+	elseif kind == "event" then
+		return stats.eventsDone ~= nil and stats.eventsDone[a] == true
 	end
 	-- dailies:N, seasonTop:N: not tracked yet in v1
 	return false

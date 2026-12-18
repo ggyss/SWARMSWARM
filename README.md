@@ -102,12 +102,23 @@ The files marked with a thread are owned by those design threads. To update them
 
 Receipts are idempotent: each purchase ID is saved in the player's profile before the purchase is confirmed, so a retry can't grant twice. Sky Crates cost Sparks only, never Robux.
 
+## Brainrot vibe and comeback hooks
+
+Design: `/mnt/project-files/retention/RETENTION_DESIGN.md` (project files).
+
+- **Brainrot (client, presentation only):** `src/client/Brainrot.luau`. Gus the Gust's callouts, combo meter, Lord Drizzlebottom's near-miss lines, 100 m milestones, screen shake, confetti, Honk Week honks, Rainbow Squall. Reduce Effects turns off shake, flashes and confetti.
+- **Comeback hooks (server):** `src/server/RetentionService.luau` + `src/shared/Retention/RetentionLogic.luau`. Daily streak with Streak Freezes and a soft landing (a broken streak keeps half), 3 daily quests with a free reroll, 5 weekly quests, a 4-week rotating event, first win of the day, welcome-back gift, Sticker Book (24 stickers), in-server friend revenge, and a Daily Tower (every 4th unranked match uses today's worldwide seed).
+- **UI:** `src/client/RetentionUI.luau`. Streak badge, QUESTS panel, "Gus's Hype Report" card beside the results, break nudge after 90 minutes.
+- **Tuning:** every number and line is in `src/shared/Retention/RetentionConfig.luau`. Voice SFX slots are empty strings until you upload original audio (Creator Dashboard > Audio) and paste the `rbxassetid://` ids.
+- Nothing in this layer can be bought. No Robux streak repair, reroll, skip or booster.
+
 ## Run the headless test
 
 With the [Luau CLI](https://github.com/luau-lang/luau/releases):
 
 ```sh
 python3 tests/bundle.py . tests/sim_bot.luau /tmp/out.luau && luau /tmp/out.luau
+python3 tests/bundle.py . tests/retention_test.luau /tmp/rt.luau && luau /tmp/rt.luau
 ```
 
 It checks input encoding, that a full replay of recorded inputs reproduces the exact same state (with a serialize round-trip mid-run), and runs a simple bot up 20 seeds.

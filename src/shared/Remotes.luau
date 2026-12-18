@@ -18,6 +18,8 @@ local EVENTS = {
 	"ShopResult", -- S->C  {ok, message, granted}
 	"SettingsUpdate", -- C->S  {ReduceEffects, OpponentCosmetics}
 	"Report", -- C->S  {userId, reason} after a match
+	"Hype", -- S->C  streak / quest / sticker / revenge callouts (RetentionService)
+	"RetentionAction", -- C->S  {op = "reroll", slot}
 	"Highlight", -- S->C  live moments {kind, text, id, global} (Competitive/Highlights)
 	"Progress", -- S->C  own post-match progress report (Competitive/Progress)
 }

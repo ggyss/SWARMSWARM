@@ -1007,6 +1007,90 @@
       "priceSparks": null,
       "earnSource": "seasonTop:500",
       "defaultOwned": false
+    },
+    {
+      "id": "title_certified_hopaholic",
+      "slot": "Title",
+      "name": "Certified Hopaholic",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "streak:7",
+      "defaultOwned": false
+    },
+    {
+      "id": "title_unskippable",
+      "slot": "Title",
+      "name": "Unskippable",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "streak:30",
+      "defaultOwned": false
+    },
+    {
+      "id": "title_sticker_goblin",
+      "slot": "Title",
+      "name": "Sticker Goblin",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "stickers:12",
+      "defaultOwned": false
+    },
+    {
+      "id": "title_completionist_cloud",
+      "slot": "Title",
+      "name": "Completionist Cloud",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "stickers:24",
+      "defaultOwned": false
+    },
+    {
+      "id": "poof_spark_shower",
+      "slot": "PoofEffect",
+      "name": "Spark Shower",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "event:spark_monsoon",
+      "defaultOwned": false,
+      "reducedVariantId": "poof_spark_shower_reduced"
+    },
+    {
+      "id": "pet_gremlin_plush",
+      "slot": "LobbyPet",
+      "name": "Gremlin Plush",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "event:gremlin_gala",
+      "defaultOwned": false,
+      "reducedVariantId": "pet_gremlin_plush_reduced"
+    },
+    {
+      "id": "puff_honk",
+      "slot": "LandingPuff",
+      "name": "Honk!",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "event:honk_week",
+      "defaultOwned": false,
+      "reducedVariantId": "puff_honk_reduced"
+    },
+    {
+      "id": "trail_rainbow_squall",
+      "slot": "BounceTrail",
+      "name": "Rainbow Squall",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "event:rainbow_squall",
+      "defaultOwned": false,
+      "reducedVariantId": "trail_rainbow_squall_reduced"
     }
   ],
   "shopPlacement": {
