@@ -18,6 +18,8 @@ local EVENTS = {
 	"ShopResult", -- S->C  {ok, message, granted}
 	"SettingsUpdate", -- C->S  {ReduceEffects, OpponentCosmetics}
 	"Report", -- C->S  {userId, reason} after a match
+	"Hype", -- S->C  streak / quest / sticker / revenge callouts (RetentionService)
+	"RetentionAction", -- C->S  {op = "reroll", slot}
 }
 local UNRELIABLE = {
 	"World", -- S->C  everyone's positions, 10 Hz

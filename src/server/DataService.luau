@@ -22,6 +22,7 @@ local Cosmetics = require(Shared.Cosmetics)
 local Remotes = require(Shared.Remotes)
 local CompetitiveConfig = require(Shared.Competitive.CompetitiveConfig)
 local Rating = require(Shared.Competitive.Rating)
+local RetentionLogic = require(Shared.Retention.RetentionLogic)
 
 local DataService = {}
 
@@ -85,6 +86,7 @@ local function defaultProfile()
 		ReceiptOrder = {},
 		Settings = { ReduceEffects = false, OpponentCosmetics = "Full" },
 		Suspicion = 0,
+		Retention = RetentionLogic.newState(), -- streaks, quests, stickers (RetentionService)
 	}
 end
 
@@ -144,6 +146,9 @@ function DataService.earnStats(data)
 		peakTierIndex = placed and (tierIndex[peakName] or 0) or 0,
 		tierIndex = tierIndex,
 		flags = data.Flags,
+		bestStreak = data.Retention and data.Retention.bestStreak or 0,
+		stickers = data.Retention and RetentionLogic.stickerCount(data.Retention) or 0,
+		eventsDone = data.Retention and data.Retention.totals.events or {},
 	}
 end
 
@@ -173,6 +178,7 @@ function DataService.view(data)
 		Flags = data.Flags,
 		Settings = data.Settings,
 		MemoryMode = memoryMode,
+		Retention = data.Retention and RetentionLogic.view(data.Retention, data.Retention.uid or 0, os.time()) or nil,
 	}
 end
 
@@ -337,6 +343,7 @@ local function onPlayerAdded(player)
 		return
 	end
 	entry.data = reconcile(data, defaultProfile())
+	entry.data.Retention.uid = uid
 	fixDefaults(entry.data)
 	DataService.grantEarned(entry.data)
 	entry.loaded = true

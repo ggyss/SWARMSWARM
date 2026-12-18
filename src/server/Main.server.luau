@@ -15,11 +15,13 @@ local LeaderboardService = require(script.Parent.LeaderboardService)
 local LobbyBuilder = require(script.Parent.LobbyBuilder)
 local MatchService = require(script.Parent.MatchService)
 local ShopService = require(script.Parent.ShopService)
+local RetentionService = require(script.Parent.RetentionService)
 
 local boards = LobbyBuilder.build()
 
 DataService.start()
 ShopService.start()
+RetentionService.start()
 MatchService.start()
 LeaderboardService.start(boards)
 

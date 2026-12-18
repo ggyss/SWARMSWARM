@@ -28,6 +28,10 @@ local CompetitiveConfig = require(Shared.Competitive.CompetitiveConfig)
 local Rating = require(Shared.Competitive.Rating)
 
 local DataService = require(script.Parent.DataService)
+local RetentionService = require(script.Parent.RetentionService)
+local TowerGenerator = require(Shared.Maps.TowerGenerator)
+
+local COMBO_WINDOW_TICKS = math.floor(require(Shared.Retention.RetentionConfig).ComboWindowSec * Config.TickRate)
 
 local MatchService = {}
 
@@ -45,6 +49,7 @@ local match = {
 	order = {}, -- userIds in join order
 	eliminated = {}, -- { {userId, tick, height} } in elimination order
 	ranked = false,
+	dailyTower = false,
 	id = 0,
 }
 
@@ -73,6 +78,7 @@ local function publicState()
 		matchId = match.id,
 		physicsVersion = Config.PHYSICS_VERSION,
 		duration = M.Duration,
+		dailyTower = match.dailyTower,
 	}
 end
 MatchService.publicState = publicState
@@ -192,8 +198,23 @@ local function advance(r, serverTick, force)
 		local events = Sim.step(match.world, s, code)
 		if events then
 			for _, e in events do
-				if e[1] == "dead" then
+				local kind = e[1]
+				if kind == "dead" then
 					eliminate(r, e[2])
+				elseif kind == "bounce" then
+					-- server-side combo (quests/stickers): new platform within the window
+					if e[2] ~= r.lastBouncePlat and s.tick - r.lastBounceTick <= COMBO_WINDOW_TICKS then
+						r.combo += 1
+					elseif e[2] ~= r.lastBouncePlat then
+						r.combo = 1
+					end
+					r.lastBouncePlat = e[2]
+					r.lastBounceTick = s.tick
+					if r.combo > r.bestCombo then
+						r.bestCombo = r.combo
+					end
+				elseif kind == "power" then
+					r.powerups += 1
 				end
 			end
 		end
@@ -310,6 +331,7 @@ local function finishMatch()
 	local rewardsOn = not isPrivateServer()
 	local RW = Config.Rewards
 	local results = {}
+	local retentionOpts = RetentionService.beginResults(order)
 
 	-- rating (ranked only, eligible players only)
 	local updates = {}
@@ -389,6 +411,23 @@ local function finishMatch()
 			if r.filled > TICK * 10 then
 				data.Suspicion = (data.Suspicion or 0) + 5 -- heavy input loss; flag, don't punish
 			end
+			-- streaks, quests, events, stickers, revenge (never touches rating)
+			local survived = (s.alive and s.tick >= DURATION_TICKS) and 1 or 0
+			local top3 = ((n >= 4 and place <= 3) or (n >= 2 and n < 4 and place == 1)) and 1 or 0
+			RetentionService.onMatch(r.userId, data, {
+				races = 1,
+				heightM = heightM,
+				sparks = s.sparks,
+				stomps = s.stomps,
+				powerups = r.powerups,
+				top3 = top3,
+				wins = (place == 1 and n > 1) and 1 or 0,
+				survived = survived,
+				bestCombo = r.bestCombo,
+				bounces = s.bounces,
+				dailyTower = match.dailyTower,
+			}, retentionOpts[r.userId])
+			row.bestCombo = r.bestCombo
 			row.newlyUnlocked = DataService.grantEarned(data)
 			DataService.changed(r.userId)
 		end
@@ -424,6 +463,7 @@ local function resetMatch()
 	match.goTime = nil
 	match.world = nil
 	match.ranked = false
+	match.dailyTower = false
 end
 
 local function runOnce()
@@ -445,9 +485,13 @@ local function runOnce()
 
 	-- Build the match
 	match.id += 1
-	match.seed = Random.new():NextInteger(1, 2 ^ 31 - 1)
+	local entrants = readyPlayers()
+	match.ranked = Config.Ranked.Enabled and not isPrivateServer() and #entrants >= Config.Ranked.MinPlayers
+	-- Daily Tower: every Nth unranked match is today's worldwide seed; ranked is always fresh
+	match.dailyTower = RetentionService.useDailyTower(match.ranked)
+	match.seed = match.dailyTower and TowerGenerator.DailySeed(RetentionService.todayKey()) or Random.new():NextInteger(1, 2 ^ 31 - 1)
 	match.world = Sim.newWorld(match.seed)
-	for _, p in readyPlayers() do
+	for _, p in entrants do
 		local r = {
 			player = p,
 			userId = p.UserId,
@@ -461,13 +505,18 @@ local function runOnce()
 			replay = {},
 			recorded = false,
 			sentFinal = false,
+			combo = 0,
+			bestCombo = 0,
+			lastBouncePlat = nil,
+			lastBounceTick = -1000,
+			powerups = 0,
 		}
 		match.racers[p.UserId] = r
 		table.insert(match.order, p.UserId)
 		DataService.pin(p.UserId)
 		setFrozen(p, true)
 	end
-	match.ranked = Config.Ranked.Enabled and not isPrivateServer() and #match.order >= Config.Ranked.MinPlayers
+	RetentionService.prefetchFriends(match.order)
 
 	-- Countdown (input locked: the simulation starts at GO)
 	match.goTime = now() + M.Countdown
