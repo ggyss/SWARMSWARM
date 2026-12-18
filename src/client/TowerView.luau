@@ -46,14 +46,7 @@ local KIND_COLOR = {
 }
 local LETHAL = hex(GC.LethalHazard, Color3.fromRGB(255, 75, 75))
 local POWER = hex(GC.PowerUp, Color3.fromRGB(255, 217, 61))
-local POWER_LABEL = {
-	CoilBoots = "COIL",
-	PuffCopter = "COPTER",
-	RocketPack = "ROCKET",
-	BubbleShield = "SHIELD",
-	Featherfall = "FEATHER",
-	MagnetCharm = "MAGNET",
-}
+local PickupArt = require(script.Parent.PickupArt)
 
 local function newPart(parent, props)
 	local p = Instance.new("Part")
@@ -195,34 +188,18 @@ function TowerView:_makeHazard(h)
 		elseif h.kind == "GustGremlin" then
 			for _, sx in { -1, 1 } do
 				local eye = newPart(model, { Name = "Eye", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, Color = Color3.new(1, 1, 1) })
-				eye:SetAttribute("Offset", Vector3.new(sx * 0.5, 0.3, -r * 0.8))
+				eye:SetAttribute("Offset", Vector3.new(sx * 0.5, 0.3, -r * 0.94))
+				local pupil = newPart(model,{Name="Pupil", Shape=Enum.PartType.Ball, Size=Vector3.one*0.33, Color=Color3.fromHex("281B47")})
+				pupil:SetAttribute("Offset",Vector3.new(sx*0.42,0.24,-r*0.94-0.23))
 			end
 		end
 	end
 	return model
 end
 
-function TowerView:_makeItem(pu)
-	local part = newPart(self.folder, { Name = pu.kind, Shape = Enum.PartType.Ball, Size = Vector3.one * 2.2, Color = POWER, Material = Enum.Material.Neon })
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(90, 24)
-	bb.StudsOffset = Vector3.new(0, 2.2, 0)
-	bb.AlwaysOnTop = true
-	bb.Parent = part
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Text = POWER_LABEL[pu.kind] or pu.kind
-	label.Parent = bb
-	return part
-end
-
-function TowerView:_makeSpark()
-	return newPart(self.folder, { Name = "Spark", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.9, Color = Color3.fromHex("#8FE3FF"), Material = Enum.Material.Neon })
+function TowerView:_badge(kind)
+	local anchor = newPart(self.folder, { Name = kind, Size = Vector3.one * 0.1 })
+	return PickupArt.attach(anchor, kind)
 end
 
 local function place(part, cf)
@@ -253,7 +230,7 @@ local function stream(map, list, make, keep)
 end
 
 -- t = race time (s), camY = camera centre (studs), local state may be nil
-function TowerView:update(t, camY, localState)
+function TowerView:update(t, camY, localState, reduced)
 	if self.recordFlag then
 		self.recordFlag.Enabled = localState ~= nil and localState.alive and localState.maxY < self.recordY
 	end
@@ -271,10 +248,10 @@ function TowerView:update(t, camY, localState)
 		return self:_makeHazard(h)
 	end)
 	stream(self.items, items, function(pu)
-		return self:_makeItem(pu)
+		return self:_badge(pu.kind)
 	end)
 	stream(self.sparks, sparks, function()
-		return self:_makeSpark()
+		return self:_badge("Spark")
 	end)
 
 	local broken = localState and localState.broken or {}
@@ -283,7 +260,26 @@ function TowerView:update(t, camY, localState)
 		local x, y, solid = TowerGenerator.SamplePlatform(p, t)
 		local alpha = 0
 		if broken[p.id] then
+			if not reduced and BiomeConfig.PlatformKinds[p.kind].singleUse and part:GetAttribute("Intact") then
+				-- A short, downward burst, never a second landing surface.
+				local origin = self:toWorld(x,y-0.48,-0.8)
+				for i = -2,2 do
+					local chip = newPart(self.folder, {
+						Name="Chip", Size=Vector3.new(0.48,0.46,0.32),
+						Position=origin+Vector3.new(i*p.w*0.16,0,0),
+						Color=KIND_COLOR[p.kind],
+					})
+					game:GetService("TweenService"):Create(chip,TweenInfo.new(0.28,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{
+						CFrame=CFrame.new(chip.Position+Vector3.new(i*0.55,-2.6-(i%3)*0.54,0))*CFrame.Angles(0,0,i*1.2),
+						Transparency=1,
+					}):Play()
+					game:GetService("Debris"):AddItem(chip,0.31)
+				end
+				part:SetAttribute("Intact",nil)
+			end
 			alpha = 1
+		elseif BiomeConfig.PlatformKinds[p.kind].singleUse then
+			if not part:GetAttribute("Intact") then part:SetAttribute("Intact",true) end
 		elseif p.kind == "Blinker" then
 			-- Warn before turning intangible. Leave a faint trace for the return.
 			local cycle = (t / p.period + p.phase) % 1
@@ -324,25 +320,24 @@ function TowerView:update(t, camY, localState)
 	end
 
 	local taken = localState and localState.taken or {}
-	local bob = math.sin(t * 3) * 0.3
+	local bob = reduced and 0 or math.sin(t * 3) * 0.22
 	for _, pu in items do
 		local part = self.items[pu.id]
 		local x, y = Sim.itemPos(self.world, pu, t)
-		place(part, CFrame.new(self:toWorld(x, y + bob, 0)))
-		part.Transparency = taken[pu.id] and 1 or 0
-		part:FindFirstChildOfClass("BillboardGui").Enabled = not taken[pu.id]
+		part.Position = self:toWorld(x, y + bob, 0)
+		part.Badge.Enabled = not taken[pu.id]
 	end
 
 	local got = localState and localState.got or {}
 	for _, sp in sparks do
 		local part = self.sparks[sp.id]
 		local x, y = Sim.itemPos(self.world, sp, t)
-		place(part, CFrame.new(self:toWorld(x, y, 0)))
-		part.Transparency = got[sp.id] and 1 or 0
+		part.Position = self:toWorld(x, y, 0)
+		part.Badge.Enabled = not got[sp.id]
 	end
 
 	local sy = Sim.squallY(t)
-	self.sky:update(t,camY)
+	self.sky:update(t,camY,reduced)
 	for side, edge in self.edges do
 		edge.Position = self:toWorld(side * HALF, camY, 0)
 	end

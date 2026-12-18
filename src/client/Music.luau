@@ -154,7 +154,7 @@ function Music.onEvent(kind, _arg)
 	end
 end
 
-function Music.update(distance)
+function Music.update(distance, region)
 	if not phase or Music.isMuted() then return end
 	if phase == "Countdown" then
 		if goTime then
@@ -184,6 +184,16 @@ function Music.update(distance)
 
 	-- Open a new layer on the same grid at each threshold. Leave the
 	-- offbeat free for storm warnings whenever the Squall gets close.
+	-- Regional phrases stay on the race beat. Leave room for the rush layers.
+	if racing and not danger and rush == 0 then
+		if region == "clouds" and slot == 5 then
+			note(row[2] + 12, 0.048 * mix)
+		elseif region == "thunder" and (slot == 1 or slot == 5) then
+			tap(0.55, 0.065 * mix)
+		elseif region == "eye" and (slot == 1 or slot == 5) then
+			note(root + (slot == 1 and 12 or 19), 0.052 * mix)
+		end
+	end
 	if racing and rush > 0 and not danger then
 		if slot == 1 or slot == 5 then
 			note(row[2] + 12, 0.042 * mix)

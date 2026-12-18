@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Remotes = require(Shared.Remotes)
 local Sim = require(Shared.Sim)
+local regions = require(Shared.Maps.BiomeConfig).Biomes
 
 local Input = require(script.Parent.Input)
 local RaceClient = require(script.Parent.RaceClient)
@@ -90,9 +91,16 @@ end)
 RunService.RenderStepped:Connect(function()
 	local s = RaceClient.localState()
 	Music.setRush(racing and s and s.alive and s.chain or 0)
-	Music.update(RaceClient.squallDistance())
+	local region = 1
+	if s then
+		for i = 2,#regions do
+			if s.maxY >= regions[i].from * Config.STUDS_PER_METRE then region = i end
+		end
+	end
+	Music.update(RaceClient.squallDistance(), regions[region].music)
 	UI.update({
 		state = s,
+		region = regions[region],
 		storm = RaceClient.storm,
 		ghostBestM = RaceClient.ghostBestM,
 		dailyVote = dailyVote,

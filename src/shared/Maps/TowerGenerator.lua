@@ -223,16 +223,12 @@ function TowerGenerator:DifficultyAt(yStuds: number): number
 	local b = self:BiomeAt(yStuds)
 	local span = (b.to ~= math.huge) and (b.to - b.from) or (b.difficultySpanM or 300)
 	local t = smoothstep((m - b.from) / span)
-	local d = lerp(b.difficulty, t)
-	local C = self.cfg.Curve
-	local intoBiome = m - b.from
-	if b.from > 0 and intoBiome < C.BreatherM then
-		d -= C.BreatherEase * (1 - intoBiome / C.BreatherM)
-	end
-	return clamp(d, 0, 1)
+	-- Geometry never resets at a gate. The wide welcome pad and the
+	-- hazard-free entrance give a breather without a difficulty cliff.
+	return clamp(lerp(b.difficulty, t), 0, 1)
 end
 
--- hazard density multiplier (adds Overdrive past 1000 m)
+-- hazard density multiplier (adds Overdrive after geometry caps)
 function TowerGenerator:HazardScaleAt(yStuds: number): number
 	local C, O = self.cfg.Curve, self.cfg.Overdrive
 	local s = lerp(C.HazardScale, self:DifficultyAt(yStuds))
@@ -435,7 +431,10 @@ function TowerGenerator:_stepRoute()
 	end
 	allowed = math.max(0, allowed)
 	minDx = math.min(minDx, allowed)
-	local mag = rng:range(minDx, allowed)
+	-- Early jumps cost about half the safe lateral budget. Only grow
+	-- the upper bound; never exceed worst-case reach on moving pads.
+	local reachFraction = lerp(C.ReachFraction, smoothstep(y0 / (180 * self.spm)))
+	local mag = rng:range(minDx, math.max(minDx, allowed * reachFraction))
 	local sign = rng:next() < 0.5 and -1 or 1
 	local x = self:Wrap(prev.x + sign * mag)
 
@@ -517,7 +516,7 @@ function TowerGenerator:_genPowerUps(toY: number)
 	local PU = self.cfg.PowerUps
 	local rng = self._powerRng
 	if self._nextPowerY == nil then
-		self._nextPowerY = PU.StartM * self.spm + rng:range(0, PU.EveryM[1] * self.spm)
+		self._nextPowerY = PU.StartM * self.spm
 	end
 	while self._nextPowerY <= toY do
 		local target = self._nextPowerY
@@ -577,11 +576,11 @@ function TowerGenerator:_stepsNear(y0: number, y1: number)
 	local i = math.max(2, bsearchY(self.route, y0 - self.apex * 2.5))
 	while self.route[i] do
 		local a, b = self.route[i - 1], self.route[i]
-		if a.y > y1 then
+		if a.y > y1 + self.cfg.Curve.LiftAmp[2] then
 			break
 		end
-		local top = a.y + self:_bounceApex(a.kind)
-		if top >= y0 and a.y <= y1 then
+		local top = a.y + a.ampY + self:_bounceApex(a.kind)
+		if top >= y0 and a.y - a.ampY <= y1 then
 			table.insert(out, { a = a, b = b })
 		end
 		i += 1
@@ -626,9 +625,10 @@ function TowerGenerator:_hazardOk(h, def): boolean
 	end
 
 	-- never on/beside a route platform at the same height
-	for _, p in between(self.route, y0 - 4, y1 + 4) do
+	local padClearance = 4 + C.LiftAmp[2]
+	for _, p in between(self.route, y0 - padClearance, y1 + padClearance) do
 		local need = halfSpan + r + p.w / 2 + p.ampX + (def.timed and 1 or clearance)
-		if math.abs(self:CircDx(p.x - cx)) < need then
+		if p.y + p.ampY >= y0 - 4 and p.y - p.ampY <= y1 + 4 and math.abs(self:CircDx(p.x - cx)) < need then
 			return false
 		end
 	end
@@ -692,7 +692,12 @@ function TowerGenerator:_genHazardBand(bandIndex: number)
 					h.halfWidth = rng:range(6, 10)
 					h.push = lerp(def.push, d) * (rng:next() < 0.5 and -1 or 1)
 				end
-				if self:Unlocked(kind, h.y, true) and self:_hazardOk(h, def) then
+				-- A band can straddle a region gate. Check the sampled extent,
+				-- not just the midpoint, so columns cannot invade the new region.
+				local margin = def.radius or 0
+				local within = h.y - margin >= (biome.from + cfg.Curve.BreatherM) * self.spm
+					and h.y + (h.span or def.height or margin) < biome.to * self.spm
+				if within and self:Unlocked(kind, h.y, true) and self:_hazardOk(h, def) then
 					table.insert(self.hazards, bsearchY(self.hazards, h.y), h)
 					self.hazardStats.placed += 1
 					break

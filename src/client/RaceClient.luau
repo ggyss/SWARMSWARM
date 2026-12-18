@@ -51,6 +51,7 @@ local inputs, history = {}, {}
 local pending, pendingFirst = {}, nil
 local lastSend = 0
 local others = {} -- [userId] = {buf = {...}, view = HopperView, lastBounces}
+local lastWorldTick = -1
 local myView = nil
 local camY = 0
 local lookTarget, lookOffset = 0, 0
@@ -109,6 +110,7 @@ local function clearOthers()
 end
 
 local function teardown()
+	lastWorldTick = -1
 	Ghost.clear()
 	FriendFlags.clear()
 	StormView.clear()
@@ -310,6 +312,8 @@ local function onWorld(packet)
 	if not world or not ms or type(packet) ~= "table" or packet.matchId ~= ms.matchId or type(packet.p) ~= "table" then
 		return
 	end
+	if packet.tk <= lastWorldTick then return end
+	lastWorldTick = packet.tk
 	for _, row in packet.p do
 		local uid, tk, x, y, alive, flags, bounces, heightM = row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8]
 		local o = others[uid]
@@ -409,7 +413,7 @@ local function onRender(dt)
 	-- local hopper (interpolated between the last two ticks)
 	local focusY = nil
 	if state and myView then
-		local alpha = math.clamp(t * TICK - (state.tick - 1), 0, 1)
+		local alpha = math.clamp(t * TICK - state.tick, 0, 1)
 		local a, b = prevState or state, state
 		local dx = b.x - a.x
 		local x = (math.abs(dx) > HALF) and b.x or (a.x + dx * alpha)
@@ -493,7 +497,7 @@ local function onRender(dt)
 		end
 	end
 
-	view:update(t, renderY, state)
+	view:update(t, renderY, state, settings.ReduceEffects)
 	if isRacer then
 		FriendFlags.update(renderY)
 		if ms.daily and racing then Ghost.update(t, state, view) end

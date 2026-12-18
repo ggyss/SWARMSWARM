@@ -32,6 +32,7 @@ local MINT = Color3.fromHex("#74F8DA")
 
 local LILAC = Color3.fromHex("#BAABFF")
 local bestAtStart, milestone = 0, 0
+local regionTint = {meadow=MINT, clouds=Color3.fromHex("FFBCD7"), thunder=LILAC, eye=YELLOW}
 local muted = false
 local profile = nil
 local ms = nil
@@ -938,13 +939,17 @@ function UI.update(info)
 	if racing and s then
 		local metres = math.floor(s.maxY / Config.STUDS_PER_METRE)
 		local stage = math.floor(metres / 50)
-		local goal = (stage + 1) * 50
+		local zone = info.region
+		local goal = zone.to == math.huge and (stage+1)*50 or zone.to
 		el.height.Text = string.format("%d m", metres)
-		el.goal.Text = string.format("%d m to %d m", goal - metres, goal)
+		el.goal.Text = string.format("%s   •   %d m", zone.name, goal)
+		el.goal.TextColor3 = regionTint[zone.music] or MINT
+		el.fill.BackgroundColor3 = el.goal.TextColor3
 		if info.ghostBestM and info.ghostBestM > 0 and not reduced() then
-			el.goal.Text = string.format("Ghost best   %d m", math.floor(info.ghostBestM))
+			el.goal.Text = string.format("%s   •   Ghost %d m", zone.name, math.floor(info.ghostBestM))
 		end
-		el.fill.Size = UDim2.fromScale((metres % 50) / 50, 1)
+		local startM = zone.to == math.huge and math.max(zone.from,stage*50) or zone.from
+		el.fill.Size = UDim2.fromScale(math.clamp((s.maxY / Config.STUDS_PER_METRE - startM)/(goal-startM),0,1),1)
 		if stage > milestone and s.alive then
 			milestone = stage
 			if not reduced() then

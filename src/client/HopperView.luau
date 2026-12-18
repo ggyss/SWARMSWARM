@@ -45,7 +45,8 @@ end
 
 local V = Vector3.new
 local cream = Color3.fromHex("#FFF6E4")
-local blush = Color3.fromHex("#FA7590")
+local blush = Color3.fromHex("#FF7184")
+local snow = Color3.fromHex("#FFFEF7")
 local crests = {
 	hop_budlight = "buds", hop_dawnwing = "leaves", hop_starcrest = "star",
 	hop_boing = "ears", hop_pip = "buds", hop_tock = "key",
@@ -68,20 +69,29 @@ local function sculpt(model, id, look, detailed)
 		return p
 	end
 
-	local body = oval("Body", look.body, 0, 0, 0, 2.45, 2.14, 1.92)
+	local body = oval("Body", look.body, 0, 0, 0, 2.5, 2.18, 1.92)
 	model.PrimaryPart = body
 	local crest = crests[id or "hop_boing"] or "ears"
-	local sole = look.body:Lerp(Looks.Outline, 0.3)
-	local eyes = {}
-	oval("Mask", cream, 0, -0.11, -0.65, 2.04, 1.47, 0.96)
+	local sole = look.body:Lerp(Looks.Outline, 0.43)
+	local face = {eyes = {}, wings = {}, glints = {}}
+	-- The darker rim holds the face together against pale skies. Reserve the
+	-- extra lining and specular details for the local player and shop display.
+	if detailed then
+		oval("Hood", sole, 0, -0.10, -0.67, 2.23, 1.62, 0.92)
+		oval("Sheen", look.body:Lerp(snow, 0.66), 0.59, 0.72, -0.54, 0.38, 0.12, 0.14, -30)
+	end
+	oval("Mask", cream, 0, -0.115, -0.75, 2.10, 1.49, 0.94)
 	for _, side in { -1, 1 } do
-		oval("Boot", sole, side * 0.52, -0.96, -0.15, 0.72, 0.47, 0.78, side * 12)
-		oval("Flipper", look.body, side * 1.14, -0.29, -0.19, 0.51, 0.71, 0.54, side * 35)
-		local eye = oval("Eye", Looks.Outline, side * 0.4, 0.02, -1.09, 0.31, 0.48, 0.19)
-		table.insert(eyes, eye)
+		oval("Boot", sole, side * 0.54, -0.97, -0.22, 0.8, 0.46, 0.8, side * 10)
+		local wing = oval("Flipper", look.body, side * 1.14, -0.28, -0.26, 0.52, 0.82, 0.59, side * 43)
+		table.insert(face.wings, wing.Mesh)
+		local eye = oval("Eye", Looks.Outline, side * 0.435, 0.015, -1.155, 0.385, 0.54, 0.25)
+		table.insert(face.eyes, eye.Mesh)
 		if detailed then
-			oval("Gleam", Color3.new(1, 1, 1), side * 0.4 + 0.04, 0.115, -1.175, 0.115, 0.115, 0.08)
-			oval("Flush", blush, side * 0.67, -0.23, -1.01, 0.31, 0.16, 0.11)
+			local glint = oval("Gleam", snow, side * 0.435 + 0.053, 0.111, -1.264, 0.145, 0.155, 0.08)
+			table.insert(face.glints, glint.Mesh)
+			oval("Flush", blush, side * 0.70, -0.236, -1.093, 0.35, 0.18, 0.14, -side * 8)
+			oval("Toe", look.accent, side * 0.56, -1.015, -0.56, 0.43, 0.18, 0.15, side * 10)
 		end
 		if crest == "ears" then
 			oval("Ear", look.body, side * 0.53, 1, 0, 0.54, 0.91, 0.46, -side * 18)
@@ -105,11 +115,11 @@ local function sculpt(model, id, look, detailed)
 	if crest == "tuft" then
 		oval("Quiff", look.accent, 0, 1.16, -0.1, 0.48, 0.83, 0.48, 34)
 	end
-	oval("Smile", Looks.Outline, 0, -0.24, -1.12, 0.32, 0.23, 0.12)
+	face.smile = oval("Smile", Looks.Outline, 0, -0.245, -1.203, 0.391, 0.26, 0.128).Mesh
 	if detailed then
-		oval("Tongue", blush, 0, -0.3, -1.17, 0.17, 0.09, 0.06)
+		face.tongue = oval("Tongue", blush, 0, -0.305, -1.255, 0.231, 0.115, 0.065).Mesh
 	end
-	return body, eyes
+	return body, face
 end
 
 local rushSkins = { "hop_budlight", "hop_dawnwing", "hop_starcrest" }
@@ -184,7 +194,7 @@ function HopperView.new(opts)
 
 	local model = Instance.new("Model")
 	model.Name = "Hopper_" .. tostring(opts.name)
-	local body, eyes = sculpt(model, hopperId, look, opts.isLocal)
+	local body, face = sculpt(model, hopperId, look, opts.isLocal)
 	self.body = body
 	self.rushTier = 0
 	self.rushParts = {}
@@ -195,7 +205,7 @@ function HopperView.new(opts)
 			end
 		end
 	end
-	self.eyes = eyes
+	self.face = face
 	self.canAnimate = not opts.reduce and mode == "Full"
 	self.visible = true
 	self.bounceAt = -1
@@ -313,8 +323,22 @@ function HopperView:set(pos, vx, flags, squash)
 		local phase = math.clamp(age / 0.24, 0, 1)
 		local s = squash or (1 - 0.16 * math.cos(phase * math.pi * 2) * (1 - phase))
 		self.body.Mesh.Scale = V(1 / math.sqrt(s), s, 1)
-		for _, eye in self.eyes do
-			eye.Mesh.Scale = V(1, phase < 0.17 and 0.32 or 1, 1)
+		local face = self.face
+		local blink = math.min(1, 0.17 + phase * 3.7)
+		local spring = math.sin(phase * math.pi)
+		for i, eye in face.eyes do
+			eye.Scale = V(1, blink, 1)
+			if face.glints[i] then
+				-- Follow the eye through compression so no white dot floats above it.
+				face.glints[i].Scale = V(blink, blink, blink)
+				face.glints[i].Offset = V(0, -0.096 * (1 - blink), 0)
+			end
+			local side = i == 1 and -1 or 1
+			face.wings[i].Offset = V(side * 0.19, 0.17, 0) * spring
+		end
+		face.smile.Scale = V(1, 1 + 0.35 * spring, 1)
+		if face.tongue then
+			face.tongue.Offset = V(0, -0.035 * spring, 0)
 		end
 		self.resetPose = phase < 1 or squash ~= nil
 	end

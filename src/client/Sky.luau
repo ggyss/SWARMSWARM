@@ -1,5 +1,6 @@
 --!nonstrict
--- A camera-sized paper sky. All layers are local and have a fixed instance budget.
+-- Paper-cut skyline. All coordinates use a 3200 x 1000 canvas. The middle
+-- stays quiet for gameplay. No textures or runtime scenery spawning.
 local Sky = {}
 Sky.__index = Sky
 local C = Color3.fromHex
@@ -21,107 +22,229 @@ local function shape(parent,x,y,w,h,color,alpha,radius,angle)
 	return f
 end
 
-local function tint(f,a,b)
-	local g = Instance.new("UIGradient")
-	g.Rotation = 90
-	g.Color = ColorSequence.new(C(a),C(b))
-	g.Parent = f
-	return g
+local function group(parent,x,y)
+	return shape(parent,x,y,0,0,"ffffff",1)
 end
 
+local function disc(parent,x,y,d,color,alpha)
+	return shape(parent,x,y,d,d,color,alpha,999)
+end
+
+-- Zenith, haze, horizon, far ridge, near ridge, celestial body, clouds.
 local palettes = {
-	{"439ae5","fff2cf","84bfce","559bb7"},
-	{"966acc","ffd293","cb83af","9a6baa"},
-	{"232656","9887ca","6562a1","44417c"},
-	{"0c1034","654a9c","493775","2c2157"},
+	{"388EDD","97E4F2","FFF0C3","78C6BC","4099A2","FFF4BF","FFFBF4"},
+	{"7C6BD0","F9ABBF","FFDB9D","D58BB6","A76BB0","FFE3A5","FFF2EC"},
+	{"272551","58538A","BAA7DB","65639E","454379","DDDEFF","A09CCB"},
+	{"080E31","20265D","83529F","4C387B","2B2058","A2F5F8","796BB2"},
 }
 
+local function mill(g)
+	shape(g,0,52,43,113,"FFE7B5",0,10)
+	shape(g,0,-6,38,38,"DD7074",0,6,45)
+	shape(g,0,51,13,21,"A56772",0,7)
+	local rotor = group(g,0,0)
+	for i=0,3 do
+		local a = math.rad(90*i)
+		shape(rotor,40*math.sin(a),-40*math.cos(a),15,72,"FFFDF1",0,6,90*i)
+	end
+	disc(rotor,0,0,22,"AF596B")
+	disc(rotor,0,0,10,"FFD282")
+	return rotor
+end
+
+local function balloon(g)
+	for _,side in {-1,1} do
+		shape(g,side*14,52,4,49,"844A74",0,nil,side*16)
+	end
+	shape(g,0,80,35,24,"844A74",0,7)
+	shape(g,0,71,39,6,"FFC989",0,3)
+	disc(g,0,0,112,"D64E79")
+	shape(g,0,0,71,112,"FFDE9C",0,36)
+	shape(g,0,0,26,112,"FF8C78",0,13)
+	shape(g,-32,-24,11,22,"FFFFFF",.38,6,34)
+end
+
+local function thunder(g)
+	-- A bolt under a distant bank, never a flashing danger cue.
+	shape(g,-4,42,15,57,"D6C7FF",.2,3,31)
+	shape(g,0,64,43,13,"D6C7FF",.2,4,-8)
+	shape(g,3,84,13,62,"D6C7FF",.2,3,34)
+	shape(g,0,17,210,48,"46457D",0,24)
+	for i=-1,1 do disc(g,i*51,-3,i==0 and 111 or 76,"46457D") end
+	for i=-1,1 do disc(g,i*51,3,i==0 and 103 or 70,"59518F") end
+	for i=1,6 do
+		local x = (i<=3 and -1 or 1)*(36+(i%3)*21)
+		shape(g,x,60+(i%3)*13,3,20,"BFCCFF",.42,2,19)
+	end
+end
+
+local function planet(g)
+	disc(g,0,0,148,"AB96FA",.85)
+	disc(g,0,0,110,"A396EB")
+	disc(g,-6,-6,96,"796BD5")
+	disc(g,-26,-13,19,"9184E2")
+	disc(g,6,-24,9,"9184E2")
+	shape(g,0,5,192,10,"F7BCE4",.08,5,-22)
+	shape(g,3,14,161,3,"A1EBFF",.15,2,-22)
+	disc(g,69,39,21,"9DFAEC")
+end
+
+local function cacheOpacity(frame)
+	local members = {}
+	for _,part in frame:GetDescendants() do
+		if part:IsA("Frame") and part.BackgroundTransparency < 1 then
+			table.insert(members,{part,1-part.BackgroundTransparency})
+		end
+	end
+	return members
+end
+
+local function fade(members,weight)
+	for _,entry in members do
+		entry[1].BackgroundTransparency = 1-entry[2]*weight
+	end
+end
+
 function Sky.new(panel,origin,biomes,unit)
-	local self = setmetatable({panel=panel,origin=origin,biomes=biomes,unit=unit,layers={},hills={}},Sky)
+	local self = setmetatable({panel=panel,origin=origin,biomes=biomes,unit=unit,
+		clouds={},landmarks={},regions={},ridges={},spinners={}},Sky)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(3200,1000)
 	gui.LightInfluence = 0
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = panel
 	local sky = shape(gui,1600,500,3200,1000,"ffffff")
-	self.gradient = tint(sky,"439ae5","fff2cf")
-	for i=3,1,-1 do
-		local d = 122 + i*40
-		shape(sky,2015,265,d,d,"fff7b5",.9,999)
-	end
-	self.sun = shape(sky,2015,265,132,132,"fff4bf",0,999)
-	self.stars = shape(sky,0,0,0,0,"ffffff",1)
+	self.gradient = Instance.new("UIGradient")
+	self.gradient.Rotation = 90
+	self.gradient.Parent = sky
+	self.sun = group(sky,2000,235)
+	for i=3,1,-1 do disc(self.sun,0,0,118+i*47,"FFF7D8",.93) end
+	self.sunDisc = disc(self.sun,0,0,132,"FFF4BF")
 	local rng = Random.new(121)
-	for i=1,75 do
-		local x,y,s = rng:NextInteger(600,2600),rng:NextInteger(70,820),rng:NextInteger(2,6)
-		shape(self.stars,x,y,s,s,"fff4db",.24,nil,45)
+	local stars = group(sky,0,0)
+	for i=1,66 do
+		local x,y = rng:NextInteger(600,2600),rng:NextInteger(70,820)
+		local s = rng:NextInteger(2,6)
+		shape(stars,x,y,s,s,"FFF4DB",.24,nil,45)
 		if i%6==0 then
-			shape(self.stars,x,y,2,19,"fffafa",.35)
-			shape(self.stars,x,y,14,2,"fffafa",.35)
+			shape(stars,x,y,2,19,"FFFAFA",.35)
+			shape(stars,x,y,14,2,"FFFAFA",.35)
 		end
 	end
+	self.stars = cacheOpacity(stars)
 	for j=1,2 do
+		local ridge = group(sky,0,0)
+		local pieces = {}
 		for i=-6,6 do
-			local h = rng:NextInteger(320,660) - math.max(0,2-math.abs(i))*120
-			local hill = shape(sky,1600+i*210+j*55,1220-h/2+j*60,330,h+400,"ffffff",.25,165,12)
-			table.insert(self.hills,{hill,j+2})
+			local top = rng:NextInteger(602,735)+j*67+math.max(0,2-math.abs(i))*45
+			local f = shape(ridge,1600+i*215+j*50,top+315,342,630,"FFFFFF",.18,171,10)
+			table.insert(pieces,f)
 		end
+		table.insert(self.ridges,{group=ridge,pieces=pieces})
+	end
+	for index,draw in {mill,balloon,thunder,planet} do
+		local region = group(sky,0,0)
+		for _,side in {-1,1} do
+			local mark = group(region,0,0)
+			local rotor = draw(mark)
+			if rotor then table.insert(self.spinners,rotor) end
+			local scale = Instance.new("UIScale")
+			scale.Scale = side==1 and .68 or 1
+			scale.Parent = mark
+			table.insert(self.landmarks,{frame=mark,index=index,side=side,scale=scale})
+		end
+		self.regions[index]={frame=region,parts=cacheOpacity(region)}
 	end
 	for i=1,12 do
-		local x = 1600 + (i%2==0 and -1 or 1)*rng:NextInteger(385,905)
-		local y = i*100
-		local group = shape(sky,x,y,0,0,"ffffff",1)
-		local s = rng:NextNumber(.5,1.25)
-		if i%5==0 then
-			-- Striped survey balloons, tether lines and wicker gondolas.
-			for _,sign in {-1,1} do
-				shape(group,sign*13,44,3,48,"79518e",0,nil,sign*15)
-			end
-			shape(group,0,68,30,22,"995672",0,6)
-			shape(group,0,0,90,100,"ef6980",0,45)
-			shape(group,0,0,54,100,"ffdfaa",0,27)
-			shape(group,0,0,20,100,"f5827b",0,10)
-			shape(group,-25,-27,11,20,"ffffff",.35,6,32)
-		else
-			shape(group,0,0,240*s,38*s,"dbeaff",.32,30)
-			for k=-1,1 do
-				local d = (k==0 and 105 or 65)*s
-				shape(group,k*58*s,-d*.37,d,d,"fffaff",.32,100)
-			end
+		local sign = i%2==0 and -1 or 1
+		local cloud = group(sky,0,0)
+		local s = rng:NextNumber(.55,1.2)
+		local parts = {shape(cloud,0,0,225*s,37*s,"FFFFFF",.45,25)}
+		for k=-1,1 do
+			local d = (k==0 and 96 or 63)*s
+			table.insert(parts,disc(cloud,k*54*s,-d*.34,d,"FFFFFF",.45))
 		end
-		table.insert(self.layers,{group,x,y,s})
+		table.insert(self.clouds,{frame=cloud,parts=parts,x=sign*rng:NextInteger(395,880),phase=i*100,speed=s})
 	end
+	self:update(0,0)
 	return self
 end
 
-function Sky:update(t,y)
+function Sky:update(t,y,reduced)
+	if reduced then t = 0 end
 	self.panel.Position = self.origin + Vector3.new(0,y,40)
+	local camera = workspace.CurrentCamera
+	local size = camera.ViewportSize
+	local aspect = size.X/math.max(1,size.Y)
+	-- Overscan the viewport when portrait framing widens the field of view.
+	local h = math.max(120,228*math.tan(math.rad(camera.FieldOfView/2)))
+	local w = math.max(384,h*aspect)
+	if self.height ~= h or self.width ~= w then
+		self.height,self.width = h,w
+		self.panel.Size = Vector3.new(w,h,.2)
+	end
 	local m = y/self.unit
 	local index,blend = 1,0
 	for i=2,#self.biomes do
 		local edge = self.biomes[i].from
-		if m>=edge then
-			index,blend=i,0
-		elseif m>edge-15 then
-			blend=(m-edge+15)/15
+		if m >= edge then
+			index,blend = i,0
+		elseif m > edge-22 then
+			local a = (m-edge+22)/22
+			blend = a*a*(3-2*a)
 		end
 	end
-	local key = index*100+math.floor(blend*40)
-	if key~=self.key then
-		self.key=key
+	local key = index*128+math.floor(blend*100)
+	if key ~= self.key then
+		self.key = key
 		local function color(n)
 			return C(palettes[index][n]):Lerp(C(palettes[math.min(4,index+1)][n]),blend)
 		end
-		self.gradient.Color=ColorSequence.new(color(1),color(2))
-		self.stars.Visible=index>=3
-		self.sun.BackgroundColor3=index>=3 and C("e5eaff") or C("fff4bf")
-		for _,pair in self.hills do pair[1].BackgroundColor3=color(pair[2]) end
+		self.gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0,color(1)),
+			ColorSequenceKeypoint.new(.59,color(2)),
+			ColorSequenceKeypoint.new(1,color(3)),
+		})
+		self.sunDisc.BackgroundColor3 = color(6)
+		fade(self.stars,math.clamp((index+blend-1.8)/1.8,0,1))
+		for i,region in self.regions do
+			local weight = i==index and 1-blend or (i==index+1 and blend or 0)
+			region.frame.Visible = weight>0
+			if weight>0 then fade(region.parts,weight) end
+		end
+		for j,ridge in self.ridges do
+			local tint = color(j+3)
+			for _,piece in ridge.pieces do piece.BackgroundColor3=tint end
+		end
+		local cloudTint = color(7)
+		for _,cloud in self.clouds do
+			for _,part in cloud.parts do part.BackgroundColor3=cloudTint end
+		end
 	end
-	for _,layer in self.layers do
-		local x = layer[2]+30*math.sin(t*.16+layer[3])
-		local v = (layer[3]+y*layer[4]*1.65+t*2)%1200-100
-		layer[1].Position=UDim2.fromOffset(x,v)
+	local spread = math.clamp(aspect/.95,.53,1)
+	self.sun.Position = UDim2.fromOffset(1600+410*spread,232+(reduced and 0 or 27*math.sin(y*.001)))
+	for j,ridge in self.ridges do
+		ridge.group.Position = UDim2.fromOffset(0,reduced and 0 or 23*math.sin(y*.002*j))
+	end
+	for _,mark in self.landmarks do
+		if mark.frame.Parent.Visible then
+			local side = mark.side
+			local base = mark.index==1 and 651 or (side==1 and 535 or 324)
+			local drift = reduced and 0 or math.sin(y*.003+side+t*.18)
+			mark.frame.Position = UDim2.fromOffset(1600+side*spread*(462+23*drift),
+				base+(mark.index==1 and not reduced and 23*math.sin(y*.002) or 55*drift))
+			mark.scale.Scale = spread*(side==1 and .68 or 1)
+		end
+	end
+	if self.regions[1].frame.Visible then
+		for _,rotor in self.spinners do rotor.Rotation = (t*16+20)%360 end
+	end
+	for _,cloud in self.clouds do
+		local x = 1600+cloud.x*spread+28*math.sin(t*.16+cloud.phase)
+		local v = (cloud.phase+(reduced and 0 or y*cloud.speed*1.36+t*2))%1250-120
+		cloud.frame.Position = UDim2.fromOffset(x,v)
 	end
 end
 

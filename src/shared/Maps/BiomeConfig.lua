@@ -15,7 +15,7 @@
 
 local BiomeConfig = {}
 
-BiomeConfig.GENERATOR_VERSION = 2
+BiomeConfig.GENERATOR_VERSION = 3
 BiomeConfig.STUDS_PER_METRE = 5
 
 --------------------------------------------------------------------------
@@ -81,14 +81,14 @@ BiomeConfig.GameplayColors = {
 --            start on a waitable platform
 --------------------------------------------------------------------------
 BiomeConfig.HazardKinds = {
-	GustGremlin = { unlockM = 60, lethal = true, timed = true, shape = "patrol",
+	GustGremlin = { unlockM = 35, lethal = true, timed = true, shape = "patrol",
 		radius = 1.6, patrol = { 6, 12 }, period = { 4.0, 2.6 }, stompable = true },
-	PocketOfWind = { unlockM = 150, lethal = false, shape = "band",
+	PocketOfWind = { unlockM = 80, lethal = false, shape = "band",
 		height = 16, push = { 10, 20 } }, -- studs/s sideways while inside
-	Zapper = { unlockM = 250, lethal = true, shape = "point", radius = 1.8 },
-	ThunderStrike = { unlockM = 400, lethal = true, timed = true, shape = "column",
+	Zapper = { unlockM = 115, lethal = true, shape = "point", radius = 1.8 },
+	ThunderStrike = { unlockM = 170, lethal = true, timed = true, shape = "column",
 		halfWidth = 3, span = 40, period = { 5.0, 3.5 }, telegraph = 1.5, strike = 0.35 },
-	BlackHoleBurr = { unlockM = 700, lethal = true, shape = "point",
+	BlackHoleBurr = { unlockM = 290, lethal = true, shape = "point",
 		radius = 1.4, pullRadius = 11, pull = 14 },
 }
 
@@ -103,8 +103,8 @@ BiomeConfig.Biomes = {
 		id = "LullabyMeadow",
 		name = "Lullaby Meadow",
 		from = 0,
-		to = 150,
-		difficulty = { 0.00, 0.42 },
+		to = 65,
+		difficulty = { 0.00, 0.34 },
 		palette = { skyTop = "#9ED8FF", skyBottom = "#E9F8FF", decor = "#A8E6A1", accent = "#F7A8C4" },
 		music = "meadow",
 		route = { Leaf = 62, Drifter = 10, Crumble = 9, Pop = 5, Blinker = 5, Lift = 5, Springpad = 4 },
@@ -114,9 +114,9 @@ BiomeConfig.Biomes = {
 	{
 		id = "PuffcloudShoals",
 		name = "Puffcloud Shoals",
-		from = 150,
-		to = 400,
-		difficulty = { 0.42, 0.68 },
+		from = 65,
+		to = 155,
+		difficulty = { 0.34, 0.62 },
 		palette = { skyTop = "#F6B7D7", skyBottom = "#FFE7C2", decor = "#FFFFFF", accent = "#8FE3FF" },
 		music = "clouds",
 		route = { Leaf = 40, Drifter = 14, Crumble = 13, Pop = 6, Blinker = 10, Lift = 8, Springpad = 5, Mud = 4 },
@@ -126,9 +126,9 @@ BiomeConfig.Biomes = {
 	{
 		id = "ThunderheadHeights",
 		name = "Thunderhead Heights",
-		from = 400,
-		to = 700,
-		difficulty = { 0.68, 0.88 },
+		from = 155,
+		to = 270,
+		difficulty = { 0.62, 0.84 },
 		palette = { skyTop = "#2E2650", skyBottom = "#5B5A8C", decor = "#8E86C9", accent = "#C9B8FF" },
 		music = "thunder",
 		route = { Leaf = 26, Drifter = 18, Lift = 13, Blinker = 14, Crumble = 14, Pop = 5, Springpad = 4, Mud = 6 },
@@ -138,10 +138,10 @@ BiomeConfig.Biomes = {
 	{
 		id = "EyeOfTheStorm",
 		name = "Eye of the Storm",
-		from = 700,
+		from = 270,
 		to = math.huge,
-		difficulty = { 0.88, 1.00 },
-		difficultySpanM = 300, -- reaches 1.0 at 1000 m, then Overdrive
+		difficulty = { 0.84, 1.00 },
+		difficultySpanM = 130, -- reaches 1.0 at 400 m, then Overdrive
 		palette = { skyTop = "#07061A", skyBottom = "#1B1446", decor = "#3A3570", accent = "#B98CFF" },
 		music = "eye",
 		route = { Leaf = 18, Drifter = 18, Lift = 15, Blinker = 17, Crumble = 15, Pop = 5, Springpad = 4, Mud = 8 },
@@ -150,9 +150,9 @@ BiomeConfig.Biomes = {
 	},
 }
 
--- Endless past 1000 m: geometry stays at d = 1 (gaps never exceed the cap);
--- only hazard density keeps rising, +10% per 250 m, up to +60%.
-BiomeConfig.Overdrive = { startM = 1000, stepM = 250, stepScale = 0.10, maxScale = 1.6 }
+-- Endless past 400 m: geometry stays at d = 1 (gaps never exceed the cap);
+-- only hazard density keeps rising, +10% per 100 m, up to +60%.
+BiomeConfig.Overdrive = { startM = 400, stepM = 100, stepScale = 0.10, maxScale = 1.6 }
 
 --------------------------------------------------------------------------
 -- Difficulty d (0..1) -> geometry. Each pair is {easy, hard}, in studs.
@@ -161,17 +161,17 @@ BiomeConfig.Curve = {
 	GapY = { 4.5, 11.0 }, -- mean vertical route step
 	GapJitter = { 1.0, 1.5 }, -- +/- around the mean (still capped)
 	MinDx = { 1, 8 }, -- force sideways travel as d rises
-	PlatformWidth = { 8, 4.6 },
-	DecoysPerStep = { 1.1, 0.35 },
-	DriftAmp = { 3, 8 }, -- Drifter swing each side
-	DriftPeriod = { 4.5, 2.8 }, -- seconds per full cycle
+	PlatformWidth = { 8.8, 4.6 },
+	DecoysPerStep = { 0.95, 0.30 },
+	DriftAmp = { 2.5, 7 }, -- Drifter swing each side
+	DriftPeriod = { 4.8, 3.1 }, -- seconds per full cycle
 	LiftAmp = { 2, 4 }, -- Lift swing up/down
 	LiftPeriod = { 4.0, 3.0 },
 	BlinkerCycle = 2.0, -- doc: 2 s cycle
 	BlinkerSolid = 1.55, -- falls to 1.10 seconds as the tower gets harder
 	HazardScale = { 0.35, 1.0 },
-	BreatherM = 15, -- first 15 m of each biome: no hazards, d eased down
-	BreatherEase = 0.12, -- d reduction at the very start of a biome
+	BreatherM = 10, -- no hazard spawns for 10 m after entering a region
+	ReachFraction = { 0.48, 1.00 }, -- only require full steering precision late in a run
 	LethalClearance = 5, -- extra studs between lethal hazards and route platforms
 }
 
@@ -179,8 +179,8 @@ BiomeConfig.Curve = {
 -- Pickups. Same spots for everyone; each racer collects their own copy.
 --------------------------------------------------------------------------
 BiomeConfig.PowerUps = {
-	StartM = 50, -- doc: none in the first 50 m
-	EveryM = { 35, 60 }, -- spacing between power-up spawns, easy -> hard
+	StartM = 18, -- first stable route landing at or above this height
+	EveryM = { 24, 48 }, -- spacing between power-up spawns, easy -> hard
 	Table = { -- final v1 weights from core design
 		{ kind = "CoilBoots", weight = 28 },
 		{ kind = "PuffCopter", weight = 20 },
@@ -189,7 +189,7 @@ BiomeConfig.PowerUps = {
 		{ kind = "Featherfall", weight = 12 },
 		{ kind = "RocketPack", weight = 8 },
 	},
-	MinRepeatGapM = 80, -- the same kind never spawns twice within 80 m
+	MinRepeatGapM = 70, -- avoid repeating the same kind within 70 m
 }
 
 BiomeConfig.Sparks = {
