@@ -22,6 +22,7 @@ local Cosmetics = require(Shared.Cosmetics)
 local Remotes = require(Shared.Remotes)
 local CompetitiveConfig = require(Shared.Competitive.CompetitiveConfig)
 local Rating = require(Shared.Competitive.Rating)
+local Progress = require(Shared.Competitive.Progress)
 
 local DataService = {}
 
@@ -79,6 +80,7 @@ local function defaultProfile()
 			SparksCollected = 0,
 		},
 		Competitive = { squall = newSquall() },
+		Personal = Progress.newPersonal(), -- personal bests for the post-match progress report
 		Crate = { sinceEpic = 0, sinceLegendary = 0, free = 0 },
 		Flags = {},
 		Receipts = {}, -- [purchaseId] = os.time()
@@ -169,6 +171,14 @@ function DataService.view(data)
 		Equipped = data.Equipped,
 		Stats = data.Stats,
 		Rank = { tier = tier, division = div, rp = sq.rp, placementsLeft = sq.placementsLeft, wins = sq.wins, played = sq.played },
+		RankProgress = Progress.rankSnapshot(sq.rp, sq.placementsLeft, CompetitiveConfig),
+		Personal = {
+			BestPlace = data.Personal.BestPlace,
+			WinStreak = data.Personal.WinStreak,
+			BestWinStreak = data.Personal.BestWinStreak,
+			TodayBestM = (data.Personal.TodayDay == os.time() // 86400) and data.Personal.TodayBestM or 0,
+			PeakRp = sq.peakRp or 0,
+		},
 		FreeCrates = data.Crate.free,
 		Flags = data.Flags,
 		Settings = data.Settings,
