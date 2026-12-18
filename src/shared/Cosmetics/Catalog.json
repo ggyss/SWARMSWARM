@@ -1,0 +1,1017 @@
+{
+  "game": "Hopstorm",
+  "version": 1,
+  "rules": {
+    "sharedHitbox": true,
+    "cosmeticsAffectPhysics": false,
+    "paidRandomItems": false,
+    "visualSizeTolerance": 0.1,
+    "hitboxPaddingStuds": 0.4,
+    "trailMaxLifetime": 1.0,
+    "trailMaxOpacity": 0.4,
+    "landingPuffMaxDuration": 0.35,
+    "poofMaxDuration": 1.0,
+    "emotesAllowedIn": [
+      "Lobby",
+      "Results"
+    ],
+    "petsAllowedIn": [
+      "Lobby"
+    ],
+    "trailMaxLengthStuds": 6,
+    "rankedOpponentEffectMaxOpacity": 0.4,
+    "rankedHideOpponentCosmeticsToggle": true,
+    "rankRewardsBasis": "peakTier",
+    "reducedVariant": {
+      "required": true,
+      "singleColor": true,
+      "particles": false,
+      "durationScale": 0.5,
+      "maxOpacity": 0.25
+    }
+  },
+  "currencies": {
+    "Sparks": {
+      "purchasable": false
+    },
+    "Robux": {
+      "buysRandomItems": false
+    }
+  },
+  "crate": {
+    "id": "crate_sky",
+    "priceSparks": 400,
+    "odds": {
+      "Common": 0.6,
+      "Rare": 0.28,
+      "Epic": 0.1,
+      "Legendary": 0.02
+    },
+    "pity": {
+      "EpicOrBetterEvery": 10,
+      "LegendaryEvery": 40
+    },
+    "duplicateRefundSparks": {
+      "Common": 100,
+      "Rare": 300,
+      "Epic": 800,
+      "Legendary": 2000
+    }
+  },
+  "products": [
+    {
+      "id": "pass_s1_premium",
+      "name": "Storm Pass: Paper Sky (Season 1)",
+      "priceRobux": 399,
+      "type": "DeveloperProduct"
+    },
+    {
+      "id": "bundle_hopper",
+      "name": "Hopper bundle",
+      "priceRobux": 999,
+      "type": "DeveloperProduct"
+    },
+    {
+      "id": "starter_pack",
+      "name": "Starter Pack",
+      "priceRobux": 149,
+      "type": "DeveloperProduct",
+      "oneTime": true
+    },
+    {
+      "id": "vip_private_server",
+      "name": "Private Server",
+      "priceRobux": 100,
+      "type": "PrivateServer",
+      "rewards": false,
+      "ranked": false
+    }
+  ],
+  "items": [
+    {
+      "id": "hop_boing",
+      "slot": "Hopper",
+      "name": "Boing",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "hop_pip",
+      "slot": "Hopper",
+      "name": "Pip",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "hop_tock",
+      "slot": "Hopper",
+      "name": "Tock",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "hop_moss",
+      "slot": "Hopper",
+      "name": "Moss",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "hop_drizzle",
+      "slot": "Hopper",
+      "name": "Drizzle",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "level:10",
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_whisk",
+      "slot": "Hopper",
+      "name": "Whisk",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "wins:25",
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_glim",
+      "slot": "Hopper",
+      "name": "Glim",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "heightBadge:1000",
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_crumb",
+      "slot": "Hopper",
+      "name": "Crumb",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "dailies:50",
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_nova",
+      "slot": "Hopper",
+      "name": "Nova",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "rank:Gale",
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_quill",
+      "slot": "Hopper",
+      "name": "Quill",
+      "rarity": "Epic",
+      "priceRobux": 399,
+      "priceSparks": null,
+      "earnSource": "pass:S1:premium:1",
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_dynamo",
+      "slot": "Hopper",
+      "name": "Dynamo",
+      "rarity": "Epic",
+      "priceRobux": 399,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_marmalade",
+      "slot": "Hopper",
+      "name": "Marmalade",
+      "rarity": "Epic",
+      "priceRobux": 399,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_vesper",
+      "slot": "Hopper",
+      "name": "Vesper",
+      "rarity": "Legendary",
+      "priceRobux": 799,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_rumble",
+      "slot": "Hopper",
+      "name": "Rumble",
+      "rarity": "Legendary",
+      "priceRobux": 799,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "trail_breeze_line",
+      "slot": "BounceTrail",
+      "name": "Breeze Line",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true,
+      "reducedVariantId": "trail_breeze_line_reduced"
+    },
+    {
+      "id": "trail_dandelion_fluff",
+      "slot": "BounceTrail",
+      "name": "Dandelion Fluff",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_dandelion_fluff_reduced"
+    },
+    {
+      "id": "trail_confetti_ribbon",
+      "slot": "BounceTrail",
+      "name": "Confetti Ribbon",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_confetti_ribbon_reduced"
+    },
+    {
+      "id": "trail_bubble_stream",
+      "slot": "BounceTrail",
+      "name": "Bubble Stream",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_bubble_stream_reduced"
+    },
+    {
+      "id": "trail_paper_planes",
+      "slot": "BounceTrail",
+      "name": "Paper Planes",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_paper_planes_reduced"
+    },
+    {
+      "id": "trail_music_notes",
+      "slot": "BounceTrail",
+      "name": "Music Notes",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_music_notes_reduced"
+    },
+    {
+      "id": "trail_stardust",
+      "slot": "BounceTrail",
+      "name": "Stardust",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_stardust_reduced"
+    },
+    {
+      "id": "trail_rainbow_arc",
+      "slot": "BounceTrail",
+      "name": "Rainbow Arc",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_rainbow_arc_reduced"
+    },
+    {
+      "id": "trail_pixel_squares",
+      "slot": "BounceTrail",
+      "name": "Pixel Squares",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_pixel_squares_reduced"
+    },
+    {
+      "id": "trail_leaf_swirl",
+      "slot": "BounceTrail",
+      "name": "Leaf Swirl",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_leaf_swirl_reduced"
+    },
+    {
+      "id": "trail_ink_drip",
+      "slot": "BounceTrail",
+      "name": "Ink Drip",
+      "rarity": "Epic",
+      "priceRobux": 199,
+      "priceSparks": 3000,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_ink_drip_reduced"
+    },
+    {
+      "id": "trail_comet_tail",
+      "slot": "BounceTrail",
+      "name": "Comet Tail",
+      "rarity": "Legendary",
+      "priceRobux": 349,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_comet_tail_reduced"
+    },
+    {
+      "id": "puff_soft_puff",
+      "slot": "LandingPuff",
+      "name": "Soft Puff",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true,
+      "reducedVariantId": "puff_soft_puff_reduced"
+    },
+    {
+      "id": "puff_dust_ring",
+      "slot": "LandingPuff",
+      "name": "Dust Ring",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_dust_ring_reduced"
+    },
+    {
+      "id": "puff_petal_pop",
+      "slot": "LandingPuff",
+      "name": "Petal Pop",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_petal_pop_reduced"
+    },
+    {
+      "id": "puff_sticker_pop",
+      "slot": "LandingPuff",
+      "name": "Sticker Pop",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_sticker_pop_reduced"
+    },
+    {
+      "id": "puff_bubble_burst",
+      "slot": "LandingPuff",
+      "name": "Bubble Burst",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_bubble_burst_reduced"
+    },
+    {
+      "id": "puff_snowflakes",
+      "slot": "LandingPuff",
+      "name": "Snowflakes",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_snowflakes_reduced"
+    },
+    {
+      "id": "puff_sparkle_burst",
+      "slot": "LandingPuff",
+      "name": "Sparkle Burst",
+      "rarity": "Epic",
+      "priceRobux": 199,
+      "priceSparks": 3000,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_sparkle_burst_reduced"
+    },
+    {
+      "id": "puff_origami_flap",
+      "slot": "LandingPuff",
+      "name": "Origami Flap",
+      "rarity": "Epic",
+      "priceRobux": 199,
+      "priceSparks": 3000,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_origami_flap_reduced"
+    },
+    {
+      "id": "puff_mini_fireworks",
+      "slot": "LandingPuff",
+      "name": "Mini Fireworks",
+      "rarity": "Legendary",
+      "priceRobux": 349,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_mini_fireworks_reduced"
+    },
+    {
+      "id": "puff_galaxy_ripple",
+      "slot": "LandingPuff",
+      "name": "Galaxy Ripple",
+      "rarity": "Legendary",
+      "priceRobux": 349,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "puff_galaxy_ripple_reduced"
+    },
+    {
+      "id": "poof_classic_poof",
+      "slot": "PoofEffect",
+      "name": "Classic Poof",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true,
+      "reducedVariantId": "poof_classic_poof_reduced"
+    },
+    {
+      "id": "poof_feather_burst",
+      "slot": "PoofEffect",
+      "name": "Feather Burst",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "poof_feather_burst_reduced"
+    },
+    {
+      "id": "poof_confetti",
+      "slot": "PoofEffect",
+      "name": "Confetti",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "poof_confetti_reduced"
+    },
+    {
+      "id": "poof_balloon_pop",
+      "slot": "PoofEffect",
+      "name": "Balloon Pop",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "poof_balloon_pop_reduced"
+    },
+    {
+      "id": "poof_rubber_duck_squeak",
+      "slot": "PoofEffect",
+      "name": "Rubber Duck Squeak",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "poof_rubber_duck_squeak_reduced"
+    },
+    {
+      "id": "poof_paper_fold_away",
+      "slot": "PoofEffect",
+      "name": "Paper Fold Away",
+      "rarity": "Epic",
+      "priceRobux": 199,
+      "priceSparks": 3000,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "poof_paper_fold_away_reduced"
+    },
+    {
+      "id": "poof_rainbow_splash",
+      "slot": "PoofEffect",
+      "name": "Rainbow Splash",
+      "rarity": "Epic",
+      "priceRobux": 199,
+      "priceSparks": 3000,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "poof_rainbow_splash_reduced"
+    },
+    {
+      "id": "poof_shooting_star_exit",
+      "slot": "PoofEffect",
+      "name": "Shooting Star Exit",
+      "rarity": "Legendary",
+      "priceRobux": 349,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "poof_shooting_star_exit_reduced"
+    },
+    {
+      "id": "emote_wave",
+      "slot": "Emote",
+      "name": "Wave",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true,
+      "reducedVariantId": "emote_wave_reduced"
+    },
+    {
+      "id": "emote_thumbs_up",
+      "slot": "Emote",
+      "name": "Thumbs Up",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true,
+      "reducedVariantId": "emote_thumbs_up_reduced"
+    },
+    {
+      "id": "emote_hop_dance",
+      "slot": "Emote",
+      "name": "Hop Dance",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_hop_dance_reduced"
+    },
+    {
+      "id": "emote_spin_hop",
+      "slot": "Emote",
+      "name": "Spin Hop",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_spin_hop_reduced"
+    },
+    {
+      "id": "emote_sleepy_yawn",
+      "slot": "Emote",
+      "name": "Sleepy Yawn",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_sleepy_yawn_reduced"
+    },
+    {
+      "id": "emote_air_guitar",
+      "slot": "Emote",
+      "name": "Air Guitar",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_air_guitar_reduced"
+    },
+    {
+      "id": "emote_flex",
+      "slot": "Emote",
+      "name": "Flex",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_flex_reduced"
+    },
+    {
+      "id": "emote_facepalm",
+      "slot": "Emote",
+      "name": "Facepalm",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_facepalm_reduced"
+    },
+    {
+      "id": "emote_cloud_nap",
+      "slot": "Emote",
+      "name": "Cloud Nap",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_cloud_nap_reduced"
+    },
+    {
+      "id": "emote_storm_chaser_salute",
+      "slot": "Emote",
+      "name": "Storm Chaser Salute",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_storm_chaser_salute_reduced"
+    },
+    {
+      "id": "emote_shrink_and_pop",
+      "slot": "Emote",
+      "name": "Shrink-and-Pop",
+      "rarity": "Epic",
+      "priceRobux": 199,
+      "priceSparks": 3000,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_shrink_and_pop_reduced"
+    },
+    {
+      "id": "emote_rain_dance",
+      "slot": "Emote",
+      "name": "Rain Dance",
+      "rarity": "Legendary",
+      "priceRobux": 349,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "emote_rain_dance_reduced"
+    },
+    {
+      "id": "pet_breezy_kite",
+      "slot": "LobbyPet",
+      "name": "Breezy Kite",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "pet_breezy_kite_reduced"
+    },
+    {
+      "id": "pet_pebble_snail",
+      "slot": "LobbyPet",
+      "name": "Pebble Snail",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "pet_pebble_snail_reduced"
+    },
+    {
+      "id": "pet_sparkle_moth",
+      "slot": "LobbyPet",
+      "name": "Sparkle Moth",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "pet_sparkle_moth_reduced"
+    },
+    {
+      "id": "pet_pocket_thundercloud",
+      "slot": "LobbyPet",
+      "name": "Pocket Thundercloud",
+      "rarity": "Epic",
+      "priceRobux": 199,
+      "priceSparks": 3000,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "pet_pocket_thundercloud_reduced"
+    },
+    {
+      "id": "pet_paper_crane",
+      "slot": "LobbyPet",
+      "name": "Paper Crane",
+      "rarity": "Epic",
+      "priceRobux": 199,
+      "priceSparks": 3000,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "pet_paper_crane_reduced"
+    },
+    {
+      "id": "pet_tiny_sun",
+      "slot": "LobbyPet",
+      "name": "Tiny Sun",
+      "rarity": "Legendary",
+      "priceRobux": 349,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "pet_tiny_sun_reduced"
+    },
+    {
+      "id": "pet_puff",
+      "slot": "LobbyPet",
+      "name": "Puff",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "level:5",
+      "defaultOwned": false,
+      "reducedVariantId": "pet_puff_reduced"
+    },
+    {
+      "id": "pet_mini_squall",
+      "slot": "LobbyPet",
+      "name": "Mini Squall",
+      "rarity": "Legendary",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "endlessHeight:5000",
+      "defaultOwned": false,
+      "reducedVariantId": "pet_mini_squall_reduced"
+    },
+    {
+      "id": "plate_default",
+      "slot": "NamePlate",
+      "name": "Default",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "plate_cloud",
+      "slot": "NamePlate",
+      "name": "Cloud",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_rainbow_edge",
+      "slot": "NamePlate",
+      "name": "Rainbow Edge",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_lightning_edge",
+      "slot": "NamePlate",
+      "name": "Lightning Edge",
+      "rarity": "Epic",
+      "priceRobux": 149,
+      "priceSparks": 2000,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_starfield",
+      "slot": "NamePlate",
+      "name": "Starfield",
+      "rarity": "Legendary",
+      "priceRobux": 349,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_rank_pebble",
+      "slot": "NamePlate",
+      "name": "Pebble Plate",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "rank:Pebble",
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_rank_breeze",
+      "slot": "NamePlate",
+      "name": "Breeze Plate",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "rank:Breeze",
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_rank_gale",
+      "slot": "NamePlate",
+      "name": "Gale Plate",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "rank:Gale",
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_rank_tempest",
+      "slot": "NamePlate",
+      "name": "Tempest Plate",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "rank:Tempest",
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_rank_cyclone",
+      "slot": "NamePlate",
+      "name": "Cyclone Plate",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "rank:Cyclone",
+      "defaultOwned": false
+    },
+    {
+      "id": "plate_rank_stormbringer",
+      "slot": "NamePlate",
+      "name": "Stormbringer Plate",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "rank:Stormbringer",
+      "defaultOwned": false
+    },
+    {
+      "id": "pose_trophy_lift",
+      "slot": "ResultsPose",
+      "name": "Trophy Lift",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "pose_victory_spin",
+      "slot": "ResultsPose",
+      "name": "Victory Spin",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "pose_paper_crown",
+      "slot": "ResultsPose",
+      "name": "Paper Crown",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "pose_backflip_bow",
+      "slot": "ResultsPose",
+      "name": "Backflip Bow",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "pose_cloud_sit",
+      "slot": "ResultsPose",
+      "name": "Cloud Sit",
+      "rarity": "Rare",
+      "priceRobux": 99,
+      "priceSparks": 1200,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "pose_fireworks",
+      "slot": "ResultsPose",
+      "name": "Fireworks",
+      "rarity": "Legendary",
+      "priceRobux": 349,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "title_cloud_hopper",
+      "slot": "Title",
+      "name": "Cloud Hopper",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "level:5",
+      "defaultOwned": false
+    },
+    {
+      "id": "title_sky_climber",
+      "slot": "Title",
+      "name": "Sky Climber",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "level:25",
+      "defaultOwned": false
+    },
+    {
+      "id": "title_squall_dodger",
+      "slot": "Title",
+      "name": "Squall Dodger",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "surviveRace:180s",
+      "defaultOwned": false
+    },
+    {
+      "id": "title_gremlin_stomper",
+      "slot": "Title",
+      "name": "Gremlin Stomper",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "stomps:500",
+      "defaultOwned": false
+    },
+    {
+      "id": "title_eye_of_the_storm",
+      "slot": "Title",
+      "name": "Eye of the Storm",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "height:700",
+      "defaultOwned": false
+    },
+    {
+      "id": "title_stormbringer",
+      "slot": "Title",
+      "name": "Stormbringer",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "seasonTop:500",
+      "defaultOwned": false
+    }
+  ],
+  "shopPlacement": {
+    "boutique": "Basecamp boutique with try-on mirror and bounce pad (maps doc section 9)",
+    "pets": "Basecamp lobby-pet bounce park",
+    "seasonal": "Basecamp seasonal stage shows the current Storm Pass Hopper and Mythic capstone"
+  }
+}
