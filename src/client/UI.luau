@@ -173,12 +173,33 @@ local function buildSettings()
 	end)
 end
 
+local RESULTS_HEIGHT = 600
 local function buildResults()
-	el.results = make("Frame", { Name = "Results", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 460), BackgroundColor3 = NAVY, BackgroundTransparency = 0.05, Visible = false }, { corner(16) })
-	el.resultsTitle = label({ Parent = el.results, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 44), TextColor3 = YELLOW, Text = "RESULTS" })
-	el.resultsList = make("ScrollingFrame", { Parent = el.results, Position = UDim2.fromOffset(16, 60), Size = UDim2.new(1, -32, 1, -76), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, {
+	el.results = make("Frame", { Name = "Results", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, RESULTS_HEIGHT), BackgroundColor3 = NAVY, BackgroundTransparency = 0.05, Visible = false }, { corner(16) })
+	el.resultsTitle = label({ Parent = el.results, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 40), TextColor3 = YELLOW, Text = "RESULTS" })
+	-- play of the match (Competitive/Highlights)
+	el.pom = label({ Parent = el.results, Position = UDim2.fromOffset(16, 48), Size = UDim2.new(1, -32, 0, 20), Font = Enum.Font.GothamBold, TextColor3 = MINT, Text = "" })
+	-- "Your match" progress card, filled by Client/Celebrations
+	el.resultsCard = make("Frame", { Name = "YourMatch", Parent = el.results, Position = UDim2.fromOffset(16, 72), Size = UDim2.new(1, -32, 0, 164), BackgroundColor3 = MIDNIGHT, Visible = false }, { corner(12) })
+	el.resultsList = make("ScrollingFrame", { Parent = el.results, Position = UDim2.fromOffset(16, 244), Size = UDim2.new(1, -32, 1, -260), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, {
 		make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
+	-- shrink to fit short screens (phones in landscape)
+	local scale = make("UIScale", { Parent = el.results })
+	local function fit()
+		local cam = workspace.CurrentCamera
+		local h = cam and cam.ViewportSize.Y or 800
+		scale.Scale = math.clamp((h - 40) / RESULTS_HEIGHT, 0.5, 1)
+	end
+	fit()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
+end
+
+-- the card Client/Celebrations draws the local player's progress into
+function UI.resultsCard()
+	return el.resultsCard
 end
 
 function UI.init(opts)
@@ -374,6 +395,10 @@ function UI.onMatchState(newState)
 	if ms.phase ~= "Results" then
 		el.results.Visible = false
 	end
+	if ms.phase == "Countdown" then
+		el.resultsCard.Visible = false
+		el.pom.Text = ""
+	end
 	for _, d in el.dots do
 		d:Destroy()
 	end
@@ -450,6 +475,7 @@ function UI.onResults(res)
 		end
 	end
 	el.resultsTitle.Text = res.ranked and "RANKED RESULTS" or "RESULTS"
+	el.pom.Text = res.playOfMatch and ("Play of the match: " .. res.playOfMatch) or ""
 	for _, row in res.rows do
 		local me = row.userId == player.UserId
 		local f = make("Frame", { Parent = el.resultsList, LayoutOrder = row.place, Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = me and Color3.fromHex("#3A3570") or MIDNIGHT }, { corner(8) })
