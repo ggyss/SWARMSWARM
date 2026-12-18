@@ -46,11 +46,13 @@ local function shard(parent,x,y,w,h,tilt,tip,base)
 end
 
 local function cavern(parent,side)
+	local shelves = {}
 	local violet = side == 1
 	local tip = violet and "eeafff" or "66ffe6"
 	local base = violet and "733aba" or "225bbb"
 	for _,dir in {-1,1} do
 		local shelf = group(parent,0,dir*510)
+		shelves[dir] = shelf
 		if dir == -1 then shelf.Rotation = 180 end
 		local sign = side*dir
 		local h = (sign == 1 and 295 or 160)
@@ -59,6 +61,7 @@ local function cavern(parent,side)
 		shard(shelf,-sign*130,-h*.44,54,h*.72,-sign*31,"91dafa","553497")
 		shard(shelf,sign*65,-88,74,160,sign*22,tip,base)
 	end
+	return shelves
 end
 
 local function jelly(parent,tint)
@@ -106,13 +109,14 @@ local function build(sky,lagoon)
 			scale.Parent = actor
 			local x = ({445,665,835})[i]*side
 			local y = 500
+			local shelves
 			if lagoon then
 				y = ({365,689,220})[i]+side*89
 				jelly(actor,side*i == 1 and "ff92dc" or "5cffe9")
 			else
-				cavern(actor,side)
+				shelves = cavern(actor,side)
 			end
-			table.insert(scene.actors,{frame=actor,scale=scale,x=x,y=y,size=1-(i-1)*.22})
+			table.insert(scene.actors,{frame=actor,scale=scale,x=x,y=y,size=1-(i-1)*.22,shelves=shelves})
 		end
 	end
 	local rng = Random.new(795)
@@ -141,7 +145,7 @@ function DimensionArt.new(skyFrame)
 	return setmetatable({sky=skyFrame,cache={}},DimensionArt)
 end
 
-function DimensionArt:update(kind,weight,t,reduced)
+function DimensionArt:update(kind,weight,t,reduced,spread)
 	local scene = self.cache[kind]
 	if self.active and (self.active~=scene or weight<=0) then
 		self.active.frame.Visible = false
@@ -162,14 +166,20 @@ function DimensionArt:update(kind,weight,t,reduced)
 			part.BackgroundTransparency = 1-level*opacity
 		end
 	end
-	local camera = workspace.CurrentCamera
-	local view = camera and camera.ViewportSize or Vector2.new(1600,900)
-	local spread = math.clamp(view.X/math.max(1,view.Y)/.95,.53,1)
+	spread = math.clamp(spread or 1,.35,1)
 	if scene.spread~=spread or (lagoon and (not reduced or not scene.still)) then
 		scene.spread,scene.still = spread,reduced
 		for i,a in scene.actors do
 			local bob = lagoon and not reduced and math.sin(t*.86+i*3.8) or 0
-			a.scale.Scale = lagoon and a.size*spread or 1
+			if lagoon then
+				a.scale.Scale = a.size*spread
+			else
+				-- Keep both roots offscreen as the clusters shrink on phones.
+				a.scale.Scale = spread
+				for dir,shelf in a.shelves do
+					shelf.Position = offset(0,dir*510/spread)
+				end
+			end
 			a.frame.Position = offset(1600+(a.x+10*bob)*spread,a.y+25*bob)
 		end
 	end

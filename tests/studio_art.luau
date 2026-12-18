@@ -11,6 +11,33 @@ local PickupArt = require(client.PickupArt)
 local world = Sim.newWorld(8675309)
 local tower = TowerView.new(world)
 local ok, err = pcall(function()
+	local cosmetics = require(shared.Cosmetics)
+	local count = 0
+	for _, hat in cosmetics.inSlot("Headwear") do
+		for _, wing in cosmetics.inSlot("Wings") do
+			for _, cape in cosmetics.inSlot("Cape") do
+				for _, trail in cosmetics.inSlot("BounceTrail") do
+					local actor = HopperView.new({name="Test", isLocal=true, parent=tower.folder,
+						equipped={Headwear=hat.id,Wings=wing.id,Cape=cape.id,BounceTrail=trail.id}})
+					actor:puff()
+					actor:set(tower:toWorld(0,4,-2), -15, 0)
+					actor:setVisible(false)
+					for _, child in actor.model:GetDescendants() do
+						if child:IsA("Trail") then assert(not child.Enabled, trail.id) end
+					end
+					actor:setVisible(true)
+					actor:set(tower:toWorld(1,3,-2), 15, 1)
+					local model = actor.model
+					actor:destroy()
+					model:Destroy()
+					count += 1
+					if count % 20 == 0 then task.wait() end
+				end
+			end
+		end
+	end
+	assert(count > 0)
+	print("Outfits tested",count)
 	local state = Sim.newState()
 	local last = 0
 	for m = 0, 420 do

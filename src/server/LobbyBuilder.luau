@@ -159,8 +159,8 @@ function LobbyBuilder.build()
 	-- Sky lilies. A normal running jump from each centre reaches the next lily.
 	-- The lawn below stays open, so missing a step never costs a life.
 	local steps = {
-		v(16,0.65,16), v(21,3,10), v(26,5.35,4),
-		v(22,7.7,-2), v(26,10.05,-8), v(28,12.4,-15),
+		v(16,0.65,16), v(20,3,10), v(24,5.35,4),
+		v(21,7.7,-2), v(25,10.05,-8), v(28,12.4,-15),
 	}
 	local function placard(pos, angle, text, tint)
 		local yaw = CFrame.Angles(0,angle,0)
@@ -177,7 +177,7 @@ function LobbyBuilder.build()
 		label.TextColor3 = hex(tint)
 		label.Parent = surface(sign, 460,100)
 	end
-	placard(v(21,4,17), -0.95, "PRACTICE  •  JUMP", cream)
+	placard(v(23,4,19), -1.12, "PRACTICE  •  JUMP", cream)
 	local finish = steps[#steps]
 	placard(finish+v(0,3.8,-3.6), -0.2, "FINISH!", gold)
 	local goal
@@ -190,7 +190,7 @@ function LobbyBuilder.build()
 		disc("LilyFace", top.X,top.Y+0.05,top.Z, diameter-0.85,0.08, tint)
 		for j = 1, 6 do
 			local a = j*math.pi/3
-			local edge = top+v(math.sin(a),0,math.cos(a))*(diameter/2-0.35)
+			local edge = top+v(math.sin(a),0,math.cos(a))*(diameter/2-0.78)
 			puff("Petal", edge-v(0,0.4,0), v(2.2,0.65,2.2), nextTop and "39BCA8" or "FF93BC")
 		end
 		if nextTop then
@@ -237,14 +237,40 @@ function LobbyBuilder.build()
 	retry.MaxActivationDistance = 6
 	retry.RequiresLineOfSight = false
 	retry.Parent = marker
+	-- Prefer the first lily. If occupied, use the approach lawn instead of
+	-- stacking avatars (including players anchored during active races).
+	local function freeStart()
+		local occupied = {}
+		for _, other in players:GetPlayers() do
+			local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			if root then table.insert(occupied, root.Position) end
+		end
+		for _, offset in {Vector3.zero, v(-4,0,0), v(0,0,4), v(-4,0,4), v(0,0,8), v(-4,0,8)} do
+			local pos = origin+steps[1]+offset+v(0,3.5,0)
+			local clear = true
+			for _, position in occupied do
+				local delta = position-pos
+				if math.abs(delta.Y) < 6 and delta.X^2+delta.Z^2 < 16 then
+					clear = false
+					break
+				end
+			end
+			if clear then return pos end
+		end
+	end
 	retry.Triggered:Connect(function(player)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if not root or root.Anchored or (root.Position-marker.WorldPosition).Magnitude > 7 then return end
-		if root.Position.Y < origin.Y+finish.Y then return end
-		local start = origin+steps[1]+v(0,3.5,0)
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local offset = root.Position-(origin+finish)
+		if not humanoid or humanoid.Health <= 0 or offset.Y < 0 or offset.X^2+offset.Z^2 > 16 then return end
+		local start = freeStart()
+		if not start then return end
 		root.AssemblyLinearVelocity = Vector3.zero
-		character:PivotTo(CFrame.lookAt(start,start+v(5,0,-6)))
+		root.AssemblyAngularVelocity = Vector3.zero
+		local target = origin+steps[2]
+		character:PivotTo(CFrame.lookAt(start,v(target.X,start.Y,target.Z)))
 	end)
 
 	-- Tiered fruit trees with hanging sparks, framing the view from spawn.

@@ -63,6 +63,7 @@ function Motion.update(self, pos, vx, flags)
 	face.smile.Scale = V(1 - 0.35 * fall, 1 + 0.35 * spring + 0.17 * fall, 1)
 	if face.tongue then
 		face.tongue.Scale = V(1 - 0.35 * fall, 1, 1)
+		face.tongue.Offset = V(0, -0.035 * spring, 0)
 	end
 end
 

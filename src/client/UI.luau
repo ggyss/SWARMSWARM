@@ -42,6 +42,12 @@ local currentTab = "Hopper"
 local previewable = { Hopper=true, Headwear=true, Wings=true, Cape=true, BounceTrail=true }
 local previewId, previewModel, previewStarted
 local previewRows = {}
+local slotTabs = {}
+local emptyStyle = { Headwear = "hat_none", Wings = "wings_none", Cape = "cape_none" }
+
+local function equippedId(p, slot)
+	return (p and p.Equipped[slot]) or emptyStyle[slot]
+end
 local onSettings = nil
 local onDaily = nil
 local dailyVote = false
@@ -286,10 +292,32 @@ local function releasePreview()
 	end
 end
 
+local function layoutActions()
+	local controls = el.previewActions:GetChildren()
+	local stacked = #controls == 2 and gui.AbsoluteSize.X < 440 and gui.AbsoluteSize.Y >= 480
+	local height = stacked and 88 or 44
+	el.previewName.Size = UDim2.new(1, 0, 1, -height)
+	el.previewActions.Position = UDim2.new(0, 0, 1, -height)
+	el.previewActions.Size = UDim2.new(1, 0, 0, height)
+	for i, control in controls do
+		if stacked then
+			control.Size = UDim2.new(1, 0, 0.5, -2)
+			control.Position = UDim2.fromScale(0, (i - 1) / 2)
+		else
+			control.Size = UDim2.new(1 / #controls, -4, 1, 0)
+			control.Position = UDim2.fromScale((i - 1) / #controls, 0)
+		end
+	end
+end
+
 local function layoutShop()
 	local size = gui.AbsoluteSize
 	local tabWidth = math.clamp(math.floor(size.X * 0.21), 74, 150)
-	local height = previewable[currentTab] and math.clamp(math.floor(size.Y * 0.24), 92, 152) or 0
+	local height = previewable[currentTab] and math.clamp(math.floor(size.Y * 0.24), 76, 152) or 0
+	for slot, tab in slotTabs do
+		tab.BackgroundColor3 = slot == currentTab and MINT or MIDNIGHT
+		tab.TextColor3 = slot == currentTab and NAVY or PEARL
+	end
 	local offset = height > 0 and height + 8 or 0
 	local portrait = math.max(0, math.min(height - 8, math.max(68, math.floor((size.X - tabWidth - 56) * 0.38))))
 	el.tabs.Size = UDim2.new(0, tabWidth, 1, -68)
@@ -301,22 +329,23 @@ local function layoutShop()
 	el.previewInfo.Size = UDim2.new(1, -portrait - 14, 1, -8)
 	el.list.Position = UDim2.fromOffset(tabWidth + 20, 56 + offset)
 	el.list.Size = UDim2.new(1, -tabWidth - 32, 1, -68 - offset)
+	layoutActions()
 end
 
 local function buildShop()
-	el.shop = make("Frame", { Name = "Shop", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(0.7, 0, 0.72, 0), BackgroundColor3 = NAVY, BackgroundTransparency = 0.05, Visible = false }, { corner(16), make("UISizeConstraint", { MaxSize = Vector2.new(900, 640) }) })
+	el.shop = make("Frame", { Name = "Shop", Parent = gui, Active = true, ZIndex = 10, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.7, 0, 0.72, 0), BackgroundColor3 = NAVY, BackgroundTransparency = 0.05, Visible = false }, { corner(16), make("UISizeConstraint", { MaxSize = Vector2.new(900, 640) }) })
 	label({ Parent = el.shop, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(0.5, 0, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = YELLOW, Text = "BOUTIQUE" })
-	label({ Parent = el.shop, Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.new(0.5, -70, 0, 26), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = PEARL, Text = "Looks only. Nothing here changes how you play." })
+	el.balance = label({ Parent = el.shop, Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.new(0.5, -70, 0, 26), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = PEARL, Text = "Loading..." })
 	button({ Parent = el.shop, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 36), Text = "X", BackgroundColor3 = RED, TextColor3 = PEARL }, function()
 		el.shop.Visible = false
 	end)
 	el.tabs = make("ScrollingFrame", { Parent = el.shop, Position = UDim2.fromOffset(12, 56), Size = UDim2.new(0, 150, 1, -68), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, {
-		make("UIListLayout", { Padding = UDim.new(0, 6) }),
+		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	local tabs = table.clone(Cosmetics.Slots)
 	table.insert(tabs, "Crates & Packs")
-	for _, slot in tabs do
-		button({ Parent = el.tabs, Size = UDim2.new(1, -8, 0, 40), Text = slot, BackgroundColor3 = MIDNIGHT, TextColor3 = PEARL }, function()
+	for index, slot in tabs do
+		slotTabs[slot] = button({ Parent = el.tabs, LayoutOrder = index, Size = UDim2.new(1, -8, 0, 40), Text = slot, BackgroundColor3 = MIDNIGHT, TextColor3 = PEARL }, function()
 			releasePreview()
 			previewId = nil
 			currentTab = slot
@@ -329,11 +358,12 @@ local function buildShop()
 	})
 	el.preview = card(el.shop, "FittingRoom", Vector2.zero, UDim2.new(), UDim2.new(), MINT)
 	el.viewport = make("ViewportFrame", {
-		Name = "HopperPreview", Parent = el.preview, BackgroundTransparency = 1,
+		Name = "HopperPreview", Parent = el.preview, BackgroundColor3 = Color3.fromHex("94B1DD"), BackgroundTransparency = 0.08,
 		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0),
 		Ambient = Color3.fromRGB(185, 182, 210), LightColor = Color3.fromRGB(255, 246, 218),
 		LightDirection = Vector3.new(-1, -2, 2),
 	})
+	corner(14).Parent = el.viewport
 	el.previewCamera = make("Camera", {
 		Parent = el.viewport, FieldOfView = 32,
 		CFrame = CFrame.lookAt(Vector3.new(0, 0.4, -7.1), Vector3.new(0, 0.1, 0)),
@@ -406,9 +436,33 @@ function UI.init(opts)
 	buildSettings()
 	buildResults()
 	gui.Parent = player:WaitForChild("PlayerGui")
+	local starter = game:GetService("StarterGui")
+	local hidden = {}
+	local function suppress(kind, hide)
+		if hide == (hidden[kind] ~= nil) then return end
+		pcall(function()
+			if hide then
+				local enabled = starter:GetCoreGuiEnabled(kind)
+				starter:SetCoreGuiEnabled(kind, false)
+				hidden[kind] = enabled
+			else
+				starter:SetCoreGuiEnabled(kind, hidden[kind])
+				hidden[kind] = nil
+			end
+		end)
+	end
+	local function overlays()
+		local modal = el.shop.Visible or el.settings.Visible
+		suppress(Enum.CoreGuiType.PlayerList, modal or gui.AbsoluteSize.X < 1000)
+		suppress(Enum.CoreGuiType.Chat, modal)
+	end
+	for _, panel in {el.shop, el.settings} do
+		panel:GetPropertyChangedSignal("Visible"):Connect(overlays)
+	end
 	local function resize()
 		local size = gui.AbsoluteSize
 		local compact = size.X < 812
+		overlays()
 		local narrow = size.X < 730
 		el.dock.Size = UDim2.fromOffset(math.min(416, size.X - 24), 168)
 		el.dock.Position = narrow and UDim2.new(0.5, math.min(416,size.X-24)/2,1,-69) or UDim2.new(1,-16,1,-16)
@@ -426,7 +480,7 @@ function UI.init(opts)
 		end
 		el.header.Position = UDim2.new(0.5, 0, 0, 6)
 		el.lobby.Position = compact and UDim2.fromOffset(12, 78) or UDim2.fromOffset(14, 8)
-		el.feed.Visible = size.X >= 720 and size.Y > 420
+		el.feed.Visible = size.X >= 720 and size.Y > 420 and not el.results.Visible
 		el.held.Size = size.X < 420 and UDim2.fromOffset(68, 68) or UDim2.fromOffset(94, 94)
 		el.held.Position = UDim2.new(1, -10, 1, -12)
 		el.shop.Size = UDim2.new(1, -24, 1, -32)
@@ -440,10 +494,18 @@ end
 -- Profile / shop
 --------------------------------------------------------------------------
 function UI.setProfile(p)
+	if el.shop.Visible and previewable[currentTab] then
+		if equippedId(profile, currentTab) ~= equippedId(p, currentTab) then
+			previewId = nil
+		end
+		-- A profile response can also change accessories outside the selected slot.
+		releasePreview()
+	end
 	profile = p
 	if not p then
 		return
 	end
+	el.balance.Text = string.format("%d Sparks", p.Sparks)
 	el.sparks.Text = string.format("%d Sparks   •   Lv %d", p.Sparks, p.Level)
 	local perLevel = math.max(p.XPPerLevel or 1, 1)
 	local progress = ((p.XP or 0) % perLevel) / perLevel
@@ -506,10 +568,10 @@ end
 -- Only the separate action controls send a shop request. Selecting a skin is local.
 local function itemActions(item, addBtn)
 	local owned = profile and profile.Owned[item.id]
-	local equipped = profile and profile.Equipped[item.slot] == item.id
+	local equipped = equippedId(profile, item.slot) == item.id
 	if owned then
 		if equipped then
-			if Cosmetics.RequiredSlots[item.slot] then
+			if Cosmetics.RequiredSlots[item.slot] or emptyStyle[item.slot] == item.id then
 				addBtn("EQUIPPED", PEARL, function() end)
 			else
 				addBtn("UNEQUIP", PEARL, function()
@@ -557,19 +619,14 @@ local function tryOn(item)
 	el.previewName.Text = item.name
 	el.previewName.TextColor3 = Cosmetics.RarityColor[item.rarity] or PEARL
 	el.previewActions:ClearAllChildren()
-	local buttons = {}
 	itemActions(item, function(text, color, fn)
-		local b = button({ Parent = el.previewActions, Text = text, BackgroundColor3 = color }, fn)
-		table.insert(buttons, b)
+		button({ Parent = el.previewActions, Text = text, BackgroundColor3 = color }, fn)
 	end)
-	for i, b in buttons do
-		b.Size = UDim2.new(1 / #buttons, -4, 1, 0)
-		b.Position = UDim2.fromScale((i - 1) / #buttons, 0)
-	end
-	if #buttons == 0 then
+	if #el.previewActions:GetChildren() == 0 then
 		label({ Parent = el.previewActions, Size = UDim2.fromScale(1, 1),
 			TextColor3 = MINT, Text = earnText(item.earnSource) })
 	end
+	layoutActions()
 end
 
 local function shopRow(order, item)
@@ -581,7 +638,7 @@ local function shopRow(order, item)
 	local detail = item.earnSource and earnText(item.earnSource)
 	if hopper then
 		if profile and profile.Owned[item.id] then
-			detail = profile.Equipped[item.slot] == item.id and "Equipped" or "Owned"
+			detail = equippedId(profile, item.slot) == item.id and "Equipped" or "Owned"
 		elseif item.priceSparks then
 			detail = item.priceSparks .. " Sparks"
 		elseif item.priceRobux then
@@ -655,7 +712,7 @@ function UI.refreshShop()
 		shopRow(i, item)
 	end
 	if previewable[currentTab] and items[1] then
-		local selected = previewId or (profile and profile.Equipped[currentTab])
+		local selected = previewId or equippedId(profile, currentTab)
 		tryOn((selected and Cosmetics.get(selected)) or items[1])
 	end
 	if currentTab == "Emote" or currentTab == "LobbyPet" or currentTab == "ResultsPose" then
@@ -879,8 +936,17 @@ function UI.update(info)
 	local phase = ms.phase
 	local lobby = phase == "Waiting" or phase == "Intermission"
 	updateQueue(now, lobby)
+	el.feed.Visible = gui.AbsoluteSize.X >= 720 and gui.AbsoluteSize.Y > 420 and phase == "Racing"
+	el.header.Visible = phase ~= "Results" and not el.shop.Visible and not el.settings.Visible
 	el.lobby.Visible = lobby and gui.AbsoluteSize.Y >= 465 and not el.shop.Visible and not el.settings.Visible
-	el.toast.Position = UDim2.new(0.5, 0, 1, lobby and (gui.AbsoluteSize.X < 730 and -245 or -194) or -126)
+	if el.shop.Visible then
+		-- Keep purchase feedback away from the item buttons and close control.
+		el.toast.Position = UDim2.new(0.5, -23, 0, (gui.AbsoluteSize.Y - el.shop.AbsoluteSize.Y) / 2 + 44)
+		el.toast.Size = UDim2.fromOffset(math.max(1, el.shop.AbsoluteSize.X - 74), 34)
+	else
+		el.toast.Size = UDim2.new(0.84, 0, 0, 34)
+		el.toast.Position = UDim2.new(0.5, 0, 1, lobby and (gui.AbsoluteSize.X < 730 and -245 or -194) or -126)
+	end
 	el.daily.Visible = lobby and onDaily ~= nil and not el.shop.Visible and not el.settings.Visible
 	if el.daily.Visible then
 		if info.dailyVote ~= nil then dailyVote = info.dailyVote end
@@ -957,7 +1023,9 @@ function UI.update(info)
 		if info.ghostBestM and info.ghostBestM > 0 and not reduced() then
 			el.goal.Text = string.format("%s   •   Ghost %d m", zone.name, math.floor(info.ghostBestM))
 		end
-		if s.realm then
+		if metres >= 24 and metres <= 35 and s.portalY == 0 and not s.realm then
+			el.goal.Text = "Land on the ring pad"
+		elseif s.realm then
 			local name = s.realm == "Crystal" and "Prism Grotto" or "Moonpool"
 			el.goal.Text = string.format("%s  |  %ds  |  +1 per Spark", name, math.ceil((s.realmUntil - s.tick) / Config.TickRate))
 		end

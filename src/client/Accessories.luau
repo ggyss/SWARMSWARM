@@ -129,9 +129,9 @@ local function cape(view, id)
 			local edge = C(side * 1.21, -0.41, 0) * R(0, 0, side * 0.83)
 			add("Scallop", colors[2], V(0.83, 1.35, 0.24), edge)
 			add("Petal", colors[1], V(0.76, 1.23, 0.29), edge * C(0, 0.07, -0.04))
-			add("SilkTail", colors[1], V(0.28, 1.29, 0.16), C(side * 1.12, -0.93, 0.15) * R(0, 0, side * 0.39))
+			add("SilkTail", colors[1], V(0.28, 0.97, 0.16), C(side * 1.19, -0.75, 0.15) * R(0, 0, side * 0.56))
 			if view.isLocal then
-				add("SilkTip", colors[2], V(0.18, 0.18, 0.14), C(side * 1.34, -1.49, 0.12) * R(0, 0, math.pi/4), true)
+				add("SilkTip", colors[2], V(0.18, 0.18, 0.14), C(side * 1.43, -1.13, 0.12) * R(0, 0, math.pi/4), true)
 				piece(view, "BowLoop", colors[1], V(0.48, 0.3, 0.2), C(side * 0.23, -0.8, -1) * R(0, 0, side * 0.26))
 			end
 		end
@@ -150,25 +150,56 @@ local function cape(view, id)
 	piece(view, "Clasp", colors[2], V(0.36, 0.31, 0.22), C(0, -0.8, -0.98))
 end
 
+-- Width along the ribbon, from the hopper to the fading end. One Trail
+-- per look, including the scalloped and dashed designs. No new emitters.
+local profiles = {
+	trail_breeze_line = {0.53, 0.42, 0.26, 0},
+	trail_opal = {0.65, 1, 0.34, 0.5, 0},
+	trail_sunray = {1.15, 0},
+	trail_dandelion_fluff = {0.29, 0.37, 0.58, 0.91, 0.77, 0},
+	trail_confetti_ribbon = {0.9, 0.15, 0.79, 0.09, 0.64, 0.07, 0.47, 0},
+	trail_bubble_stream = {0.1, 1, 0.1, 0.78, 0.08, 0.5, 0},
+	trail_paper_planes = {0.17, 1.1, 0, 0.13, 0.79, 0},
+	trail_music_notes = {0.8, 0.22, 0.22, 0.94, 0.16, 0.16, 0.54, 0},
+	trail_stardust = {0.5, 0.11, 0.88, 0.09, 0.36, 0.08, 0.56, 0},
+	trail_rainbow_arc = {0.91, 1, 1, 0.95, 0.68, 0},
+	trail_pixel_squares = {0.93, 0.93, 0.03, 0.03, 0.76, 0.76, 0.02, 0.02, 0.5, 0.5, 0},
+	trail_leaf_swirl = {0.14, 0.84, 0.57, 0, 0.64, 0.38, 0},
+	trail_ink_drip = {0.85, 0.24, 0.17, 0.2, 0.71, 0.69, 0},
+	trail_comet_tail = {1.1, 0.73, 0.43, 0.21, 0.09, 0},
+}
+
 local function trailStyle(view, id, preview)
 	local trail = view.body:FindFirstChildOfClass("Trail")
 	if not trail then return end
-	if id == "trail_opal" then
-		trail.WidthScale = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(0.32, 1),
-			NumberSequenceKeypoint.new(0.65, 0.34), NumberSequenceKeypoint.new(0.8, 0.5),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-	elseif id == "trail_sunray" then
-		trail.WidthScale = NumberSequence.new(1.15, 0)
+	local widths = profiles[id]
+	if widths and view.canAnimate then
+		local keypoints = {}
+		for i, width in widths do
+			keypoints[i] = NumberSequenceKeypoint.new((i-1)/(#widths-1), width)
+		end
+		trail.WidthScale = NumberSequence.new(keypoints)
+	elseif not view.canAnimate then
+		trail.WidthScale = NumberSequence.new(0.62, 0)
 	end
-	-- ViewportFrame has no Trail rendering. Use still enamel swatches.
+	-- Show every colour stop, including intermediate rainbow bands, as a
+	-- static ribbon below the longest cape. No particle motion in previews.
 	if preview then
 		local colors = Looks.effectColors(id)
-		for i = 1, 5 do
-			local size = 0.35 - math.abs(i - 3) * 0.065
-			local cf = C((i - 3) * 0.48, -1.7, -0.45) * R(0, 0, math.pi/4)
-			piece(view, "Swatch", colors[1]:Lerp(colors[#colors], (i - 1)/4), V(size, size, 0.12), cf, true)
+		local segments = 12
+		for i = 0, segments do
+			local t = i / segments
+			local k = t * (#colors - 1)
+			local a = math.floor(k) + 1
+			local color = colors[a]:Lerp(colors[a+1] or colors[a], k % 1)
+			local width = 0.65
+			if widths then
+				local w = t * (#widths - 1)
+				local j = math.floor(w) + 1
+				width = widths[j] + ((widths[j+1] or widths[j]) - widths[j]) * (w % 1)
+			end
+			local cf = C((t - 0.5) * 2.8, -1.98, -0.45)
+			piece(view, "Swatch", color, V(0.21, 0.09 + width * 0.35, 0.1), cf, true)
 		end
 	end
 end

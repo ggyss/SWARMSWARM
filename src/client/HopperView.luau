@@ -299,6 +299,7 @@ function HopperView.new(opts)
 		trail.LightEmission = 0.3
 		trail.FaceCamera = true
 		trail.Parent = body
+		self.trail = trail
 	end
 
 	-- name plate
@@ -306,6 +307,7 @@ function HopperView.new(opts)
 	bb.Size = opts.isLocal and UDim2.fromOffset(122, 31) or UDim2.fromOffset(94, 25)
 	bb.StudsOffset = Vector3.new(0, 2.6, 0)
 	bb.AlwaysOnTop = true
+	bb.Enabled = not opts.isLocal
 	bb.Parent = body
 	local plateId = (mode ~= "Off") and equipped.NamePlate or nil
 	local name = Instance.new("TextLabel")
@@ -382,22 +384,17 @@ function HopperView:set(pos, vx, flags, squash)
 		local phase = math.clamp(age / 0.24, 0, 1)
 		local s = squash or (1 - 0.16 * math.cos(phase * math.pi * 2) * (1 - phase))
 		self.body.Mesh.Scale = V(1 / math.sqrt(s), s, 1)
-		local face = self.face
-		local blink = math.min(1, 0.17 + phase * 3.7)
-		local spring = math.sin(phase * math.pi)
-		for i, eye in face.eyes do
-			eye.Scale = V(1, blink, 1)
-			if face.glints[i] then
-				-- Follow the eye through compression so no white dot floats above it.
-				face.glints[i].Scale = V(blink, blink, blink)
-				face.glints[i].Offset = V(0, -0.096 * (1 - blink), 0)
+		-- Local eyes and flippers are posed once by Motion.update below.
+		if not self.motion then
+			local face = self.face
+			local blink = math.min(1, 0.17 + phase * 3.7)
+			local spring = math.sin(phase * math.pi)
+			for i, eye in face.eyes do
+				eye.Scale = V(1, blink, 1)
+				local side = i == 1 and -1 or 1
+				face.wings[i].Offset = V(side * 0.19, 0.17, 0) * spring
 			end
-			local side = i == 1 and -1 or 1
-			face.wings[i].Offset = V(side * 0.19, 0.17, 0) * spring
-		end
-		face.smile.Scale = V(1, 1 + 0.35 * spring, 1)
-		if face.tongue then
-			face.tongue.Offset = V(0, -0.035 * spring, 0)
+			face.smile.Scale = V(1, 1 + 0.35 * spring, 1)
 		end
 		self.resetPose = phase < 1 or squash ~= nil
 	end
@@ -409,6 +406,11 @@ end
 
 function HopperView:puff()
 	self.bounceAt = os.clock()
+	-- The first interpolated frame can still be descending on contact.
+	if self.motion then
+		self.motion.y = nil
+		self.motion.speed = 0
+	end
 	if self.allowParticles then
 		self.puffEmitter:Emit(8)
 	end
@@ -425,16 +427,27 @@ function HopperView:setVisible(on: boolean)
 	self.visible = on
 	if not on then self:setRush(0) end
 	if not on then self.bubble.Transparency = 1 end
+	if self.trail then
+		self.trail.Enabled = on
+		if not on then self.trail:Clear() end
+	end
+	if not on and self.motion then
+		self.motion.y, self.motion.speed, self.motion.look = nil, 0, 0
+	end
 	for _, p in self.model:GetDescendants() do
 		if p:IsA("BasePart") and p.Name ~= "Bubble" then
 			p.Transparency = on and self.baseTransparency or 1
 		end
 	end
-	self.billboard.Enabled = on
+	self.billboard.Enabled = on and not self.isLocal
 end
 
 function HopperView:destroy()
 	self:setRush(0)
+	if self.trail then
+		self.trail.Enabled = false
+		self.trail:Clear()
+	end
 	self.billboard.Enabled = false
 	local m = self.model
 	Debris:AddItem(m, 1)

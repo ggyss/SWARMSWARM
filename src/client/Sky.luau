@@ -180,15 +180,20 @@ function Sky:update(t,y,reduced,realm)
 	if realm and (self.weight or 0) == 0 then self.realm = realm end
 	local entering = realm and realm == self.realm
 	self.weight = math.clamp((self.weight or 0) + (entering and step or -step), 0, 1)
-	self.dimension:update(self.realm, self.weight, t, reduced)
 	if reduced then t = 0 end
 	self.panel.Position = self.origin + Vector3.new(0,y,40)
 	local camera = workspace.CurrentCamera
 	local size = camera.ViewportSize
 	local aspect = size.X/math.max(1,size.Y)
 	-- Overscan the viewport when portrait framing widens the field of view.
-	local h = math.max(120,228*math.tan(math.rad(camera.FieldOfView/2)))
+	local slope = math.tan(math.rad(camera.FieldOfView/2))
+	local h = math.max(120,228*slope)
 	local w = math.max(384,h*aspect)
+	-- The 3200-wide panel is cropped by the camera. Portrait FOV also expands
+	-- to show the whole tower, so aspect alone can't place the side art.
+	local visibleHalf = 1600 * 224 * slope * aspect / w -- camera to panel is 72 + 40 studs
+	local spread = math.clamp(visibleHalf/600,.35,1)
+	self.dimension:update(self.realm, self.weight, t, reduced, spread)
 	if self.height ~= h or self.width ~= w then
 		self.height,self.width = h,w
 		self.panel.Size = Vector3.new(w,h,.2)
@@ -231,7 +236,6 @@ function Sky:update(t,y,reduced,realm)
 			for _,part in cloud.parts do part.BackgroundColor3=cloudTint end
 		end
 	end
-	local spread = math.clamp(aspect/.95,.53,1)
 	self.sun.Position = UDim2.fromOffset(1600+410*spread,232+(reduced and 0 or 27*math.sin(y*.001)))
 	for j,ridge in self.ridges do
 		ridge.group.Position = UDim2.fromOffset(0,reduced and 0 or 23*math.sin(y*.002*j))
