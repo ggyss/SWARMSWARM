@@ -18,7 +18,7 @@ You need Roblox Studio and Rojo 7 (CLI + Studio plugin).
    ```
 3. In Studio, create a new **Baseplate** place.
 4. Open the **Plugins** tab, click **Rojo**, then **Connect**. The scripts appear under ReplicatedStorage, ServerScriptService and StarterPlayer.
-5. Press **Play**. The lobby lasts 6 seconds solo or 15 seconds in a group, followed by a three-second countdown.
+5. Press **Play**. Explore the lobby for as long as you like. Choose **Join Race** for multiplayer or **Solo** to start your own run.
 
 Offline option: `rojo build -o Hopstorm.rbxlx`, then open `Hopstorm.rbxlx` in Studio.
 
@@ -30,9 +30,19 @@ DataStores only work in a published place with API access on: **File > Publish t
 
 **Test** tab > **Clients and Servers** > pick 2 to 4 players > **Start**. Each window is one player. Ranked turns on with 4+ players (and only for accounts at level 10+ and 7+ days old, so test matches stay casual).
 
+### Public races
+
+* **Join Race** adds you to this server's queue. The second player starts the timer. Leaving the queue cancels the timer if fewer than two players remain.
+* **Invite** opens the Roblox friend picker where supported. Friends still choose whether to queue.
+* **Solo** leaves the public queue and starts a separate run. Toggle Daily Summit first to try the daily course alone.
+* Results return you to the lobby. **Join next public race** opts you in for the next group after results.
+* Each server can host several races. Only the players in a heat receive its simulation packets. The live board in the garden shows the highest active climber.
+
+To test isolation, start four clients. Leave one in the shop, start a solo run on the second, and queue the other two. Check that the shop stays open while the two groups race. Disconnect one queued player before launch and verify that the countdown stops. Join again to restart the timer.
+
 ## Daily Summit and Sky Rush
 
-Turn on **Daily Summit** in the lobby to vote for today's unranked tower. A strict majority of ready players selects it. A tie starts a standard race. Your vote persists until you toggle it off or leave. The seed refreshes at 00:00 UTC. A race crossing midnight keeps its original course.
+Turn on **Daily Summit** in the lobby to vote for today's unranked tower. A strict majority of entrants in your heat selects it. A tie starts a standard race. Your vote persists until you toggle it off or leave. The seed refreshes at 00:00 UTC. A race crossing midnight keeps its original course.
 
 * Beat the gold marker to set a record. Daily races use your best for that day. Up to three friends in the same race can have flags on the left.
 * Replay the daily course to race your best run from this session. The translucent ghost hides during overlap and with reduced effects. Only scores are saved across sessions.
@@ -59,7 +69,7 @@ You bounce automatically. Falling off the bottom of the screen, touching the Squ
 
 **Lag and cheats.** If a client's inputs are more than 0.5 s late, the server fills the gap with the last steer (no Action), so lag-switching can't freeze time. Inputs more than 12 ticks in the future are dropped (speed hacks). Both get corrected on the client by the next snapshot. A version handshake (`PHYSICS_VERSION`) kicks stale clients. Racers are recorded at 10 Hz on the server for replays and evidence.
 
-**Match flow** (`server/MatchService`): Waiting > Intermission (15 s) > Countdown (3 s, input locked) > Racing (3:00 max) > Results (10 s). Placement is elimination order; survivors at the timer are ranked by height; same-tick eliminations are ordered by height. Leaving mid-race counts as elimination at your current height.
+**Match flow.** Two players start a 12-second public queue timer. Eight fill a heat immediately. Each group gets a three-second countdown and up to three minutes to race. Placement follows elimination order. Height decides ties and the order of survivors. Leaving mid-race counts as elimination at your current height.
 
 ## File map
 
@@ -78,7 +88,8 @@ src/shared/                   ReplicatedStorage.Shared
   Cosmetics/Looks.luau        placeholder colours for skins and effects
 src/server/                   ServerScriptService.Server
   Main.server.luau            boot, handshake, report button
-  MatchService.luau           match loop, input re-simulation, results, rating, rewards
+  MatchService.luau           opt-in lobby and concurrent race groups
+  Heat.luau                   isolated simulation, results, rating and rewards
   DataService.luau            profiles with session lock, pin-until-results for leavers
   ShopService.luau            Sparks shop, equip, Sky Crate, Robux receipts
   LeaderboardService.luau     global boards (wins, best height, RP)
@@ -115,7 +126,7 @@ Receipts are idempotent: each purchase ID is saved in the player's profile befor
 With the [Luau CLI](https://github.com/luau-lang/luau/releases):
 
 ```sh
-for test in sim_bot progression scroll summit; do
+for test in sim_bot progression scroll summit queue; do
   python3 tests/bundle.py . tests/$test.luau /tmp/out.luau && luau /tmp/out.luau || exit 1
 done
 ```

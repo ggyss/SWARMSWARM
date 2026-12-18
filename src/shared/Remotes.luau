@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local EVENTS = {
+	"QueueAction", -- join, leave or play solo
+	"LobbyStatus", -- public queue and active race counts
 	"DailyVote", -- C->S preference for the next race, boolean only
 	"Input", -- C->S  {t = firstTick, c = {codes...}}
 	"Snapshot", -- S->C  authoritative own state (serialized Sim state)

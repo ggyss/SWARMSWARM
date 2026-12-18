@@ -250,7 +250,8 @@ local function stepLocal(code, replaying)
 	handleEvents(events, replaying)
 end
 
-local function onSnapshot(snap)
+local function onSnapshot(snap, matchId)
+	if not ms or matchId ~= ms.matchId then return end
 	if not world or not state or type(snap) ~= "table" then
 		return
 	end
@@ -297,7 +298,7 @@ local function flushInputs(force)
 	if not force and #pending < Config.Match.InputBatchTicks and os.clock() - lastSend < 0.08 then
 		return
 	end
-	Remotes.Input:FireServer({ t = pendingFirst, c = pending })
+	Remotes.Input:FireServer({ matchId = ms.matchId, t = pendingFirst, c = pending })
 	pending, pendingFirst = {}, nil
 	lastSend = os.clock()
 end
@@ -306,7 +307,7 @@ end
 -- Other racers
 --------------------------------------------------------------------------
 local function onWorld(packet)
-	if not world or type(packet) ~= "table" or type(packet.p) ~= "table" then
+	if not world or not ms or type(packet) ~= "table" or packet.matchId ~= ms.matchId or type(packet.p) ~= "table" then
 		return
 	end
 	for _, row in packet.p do

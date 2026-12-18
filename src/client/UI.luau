@@ -166,6 +166,93 @@ local function buildHUD()
 	make("UITextSizeConstraint", { Parent = el.toast, MaxTextSize = 21 })
 end
 
+local status = { names = {}, ids = {}, heats = 0, racing = 0, online = 1, dailyCount = 0 }
+local inviting = false
+local function invite()
+	if inviting then return end
+	inviting = true
+	local social = game:GetService("SocialService")
+	local ok, allowed = pcall(function() return social:CanSendGameInviteAsync(player) end)
+	if ok and allowed and ms and ms.phase == "Waiting" then
+		ok = pcall(function() social:PromptGameInvite(player) end)
+	else
+		ok = false
+	end
+	if not ok then UI.toast("Invites unavailable here. Try a published server.", 3) end
+	inviting = false
+end
+
+local function buildQueue()
+	local dock = card(gui, "RaceLobby", Vector2.new(1,1), UDim2.new(1,-16,1,-16), UDim2.fromOffset(416,168), MINT)
+	el.dock = dock
+	dock.Visible = false
+	local function line(y,h,color)
+		return label({Parent=dock, Position=UDim2.fromOffset(14,y), Size=UDim2.new(1,-28,0,h),
+			Text="", TextColor3=color, TextXAlignment=Enum.TextXAlignment.Left})
+	end
+	el.queueTitle = line(8,24,YELLOW)
+	el.queueNote = line(34,18,PEARL)
+	el.queueNote.Font = Enum.Font.GothamBold
+	el.seats = {}
+	local capacity = Config.Match.HeatSize
+	for i=1,capacity do
+		local seat = make("Frame", {Parent=dock, Position=UDim2.new((i-1)/capacity,12-(i-1)*24/capacity,0,59),
+			Size=UDim2.new(1/capacity,-7,0,41), BackgroundColor3=MIDNIGHT, BorderSizePixel=0}, {corner(9)})
+		local portrait = make("ImageLabel", {Parent=seat, BackgroundTransparency=1, Size=UDim2.fromScale(1,1),
+			ScaleType=Enum.ScaleType.Crop, Image=""}, {corner(9)})
+		local number = label({Parent=seat, Size=UDim2.fromScale(1,1), Text=tostring(i), TextColor3=LILAC})
+		make("UITextSizeConstraint",{Parent=number,MaxTextSize=15})
+		el.seats[i] = {frame=seat, image=portrait, number=number}
+	end
+	local function choice(x,w,caption,color,callback)
+		return button({Parent=dock,Position=UDim2.new(x,12-20*x,1,-56),Size=UDim2.new(w,-20*w-5,0,44),
+			Text=caption,BackgroundColor3=color},callback)
+	end
+	el.join = choice(0,0.48,"JOIN RACE",MINT,function()
+		if not profile then return end
+		Remotes.QueueAction:FireServer(status.queued and "leave" or "join")
+	end)
+	el.solo = choice(0.48,0.23,"SOLO",YELLOW,function()
+		if profile then Remotes.QueueAction:FireServer("solo") end
+	end)
+	choice(0.71,0.29,"INVITE",LILAC,invite)
+	Remotes.LobbyStatus.OnClientEvent:Connect(function(snapshot)
+		status = snapshot
+		for i, seat in el.seats do
+			local uid = status.ids[i]
+			seat.number.Visible = not uid or uid <= 0
+			seat.number.Text = uid and "P"..i or tostring(i)
+			seat.frame.BackgroundColor3 = uid and (uid == player.UserId and MINT or LILAC) or MIDNIGHT
+			seat.number.TextColor3 = uid and NAVY or LILAC
+			if seat.uid ~= uid then
+				seat.uid = uid
+				seat.image.Image = uid and uid > 0 and ("rbxthumb://type=AvatarHeadShot&id="..uid.."&w=150&h=150") or ""
+			end
+		end
+	end)
+end
+
+local function updateQueue(now, lobby)
+	el.dock.Visible = lobby and not el.shop.Visible and not el.settings.Visible
+	if not el.dock.Visible then return end
+	local n = #status.names
+	local cap = Config.Match.HeatSize
+	local seconds = status.endsAt and math.max(0,math.ceil(status.endsAt-now))
+	local heading = status.queued and "YOU'RE IN" or "PUBLIC RACE"
+	el.queueTitle.Text = string.format("%s   %d/%d%s", heading,n,cap,seconds and ("   •   "..seconds.."s") or "")
+	if n == 0 then
+		el.queueNote.Text = "Join with 2–8 players or start solo"
+	elseif not seconds then
+		el.queueNote.Text = status.queued and "Waiting for one more player • Invite a friend" or status.names[1].." is waiting for a rival"
+	else
+		local mode = status.dailyCount * 2 > n and "Daily Summit" or "Squall Race"
+		el.queueNote.Text = mode.."   •   "..table.concat(status.names,", ",1,math.min(n,2))..(n>2 and ("  +"..(n-2)) or "")
+	end
+	el.join.Text = not profile and "LOADING" or (status.queued and "LEAVE QUEUE" or "JOIN RACE")
+	el.join.BackgroundColor3 = status.queued and Color3.fromHex("#FFADB8") or MINT
+end
+
+
 local function buildLobbyBar()
 	el.daily = button({
 		Name = "DailySummit", Parent = gui, AnchorPoint = Vector2.new(0, 1),
@@ -290,7 +377,15 @@ local function buildResults()
 	make("UISizeConstraint", { Parent = el.results, MaxSize = Vector2.new(650, 480) })
 	el.summary = label({ Parent = el.results, Position = UDim2.fromOffset(16, 53), Size = UDim2.new(1, -32, 0, 24), TextColor3 = MINT, Text = "" })
 	el.resultsTitle = label({ Parent = el.results, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 44), TextColor3 = YELLOW, Text = "RESULTS" })
-	el.resultsList = make("ScrollingFrame", { Parent = el.results, Position = UDim2.fromOffset(12, 88), Size = UDim2.new(1, -24, 1, -100), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, {
+	el.again = button({Parent=el.results, AnchorPoint=Vector2.new(0.5,1), Position=UDim2.new(0.5,0,1,-10),
+		Size=UDim2.new(1,-24,0,42), Text="JOIN NEXT PUBLIC RACE", BackgroundColor3=MINT},function()
+		Remotes.QueueAction:FireServer("again")
+	end)
+	Remotes.QueueAction.OnClientEvent:Connect(function(queued)
+		el.again.Text = queued and "QUEUED  •  CANCEL" or "JOIN NEXT PUBLIC RACE"
+		el.again.BackgroundColor3 = queued and YELLOW or MINT
+	end)
+	el.resultsList = make("ScrollingFrame", { Parent = el.results, Position = UDim2.fromOffset(12, 88), Size = UDim2.new(1, -24, 1, -148), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, {
 		make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 end
@@ -302,6 +397,7 @@ function UI.init(opts)
 	gui = make("ScreenGui", { Name = "HopstormUI", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	buildHUD()
 	buildLobbyBar()
+	buildQueue()
 	buildShop()
 	buildSettings()
 	buildResults()
@@ -309,6 +405,21 @@ function UI.init(opts)
 	local function resize()
 		local size = gui.AbsoluteSize
 		local compact = size.X < 812
+		local narrow = size.X < 730
+		el.dock.Size = UDim2.fromOffset(math.min(416, size.X - 24), 168)
+		el.dock.Position = narrow and UDim2.new(0.5, math.min(416,size.X-24)/2,1,-69) or UDim2.new(1,-16,1,-16)
+		if narrow then
+			for i,b in {el.shopBtn,el.setBtn,el.daily} do
+				local x = i == 1 and 0 or (i == 2 and 0.23 or 0.52)
+				local w = i == 1 and 0.23 or (i == 2 and 0.29 or 0.48)
+				b.Position = UDim2.new(x,12-20*x,1,-12)
+				b.Size = UDim2.new(w,-20*w-5,0,44)
+			end
+		else
+			el.shopBtn.Position, el.setBtn.Position = UDim2.new(0,16,1,-16), UDim2.new(0,144,1,-16)
+			el.shopBtn.Size, el.setBtn.Size = UDim2.fromOffset(120,48), UDim2.fromOffset(120,48)
+			el.daily.Position, el.daily.Size = UDim2.new(0,16,1,-72), UDim2.fromOffset(248,42)
+		end
 		el.header.Position = UDim2.new(0.5, 0, 0, 6)
 		el.lobby.Position = compact and UDim2.fromOffset(12, 78) or UDim2.fromOffset(14, 8)
 		el.feed.Visible = size.X >= 720 and size.Y > 420
@@ -672,6 +783,9 @@ local REASON_TEXT = {
 }
 
 function UI.onResults(res)
+	if not ms or ms.matchId ~= res.matchId then return end
+	el.again.Text = "JOIN NEXT PUBLIC RACE"
+	el.again.BackgroundColor3 = MINT
 	for _, c in el.resultsList:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
@@ -754,6 +868,9 @@ function UI.update(info)
 	local now = workspace:GetServerTimeNow()
 	local phase = ms.phase
 	local lobby = phase == "Waiting" or phase == "Intermission"
+	updateQueue(now, lobby)
+	el.lobby.Visible = lobby and gui.AbsoluteSize.Y >= 465 and not el.shop.Visible and not el.settings.Visible
+	el.toast.Position = UDim2.new(0.5, 0, 1, lobby and (gui.AbsoluteSize.X < 730 and -245 or -194) or -126)
 	el.daily.Visible = lobby and onDaily ~= nil and not el.shop.Visible and not el.settings.Visible
 	if el.daily.Visible then
 		if info.dailyVote ~= nil then dailyVote = info.dailyVote end
@@ -768,7 +885,7 @@ function UI.update(info)
 	end
 	if phase == "Waiting" then
 		el.top.Text = "HOPSTORM"
-		el.sub.Text = string.format("Need %d to start", Config.Match.MinPlayers)
+		el.sub.Text = string.format("%d online   •   %d racing   •   %d active races", status.online, status.racing, status.heats)
 	elseif phase == "Intermission" then
 		el.top.Text = (ms.daily and "Daily Summit   " or "Next race in ") .. fmtTime(ms.endsAt - now)
 		el.sub.Text = steerHint()

@@ -378,6 +378,7 @@ end
 function DataService.pin(uid)
 	local e = profiles[uid]
 	if e then
+		e.pinCount = (e.pinCount or 0) + 1
 		e.pinned = true
 	end
 end
@@ -387,6 +388,8 @@ function DataService.unpin(uid)
 	if not e then
 		return
 	end
+	e.pinCount = math.max(0, (e.pinCount or 1) - 1)
+	if e.pinCount > 0 then return end
 	e.pinned = false
 	if e.leaving then
 		release(uid)

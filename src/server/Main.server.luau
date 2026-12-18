@@ -33,7 +33,7 @@ Remotes.GetInit.OnServerInvoke = function(player, hello)
 	end
 	local data = DataService.await(player, 20)
 	return {
-		match = MatchService.publicState(),
+		match = MatchService.publicState(player),
 		profile = data and DataService.view(data) or nil,
 		serverTime = workspace:GetServerTimeNow(),
 	}

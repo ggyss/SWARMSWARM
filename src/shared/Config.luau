@@ -69,9 +69,9 @@ Config.Squall = {
 
 Config.Match = {
 	Mode = "SquallRace",
-	MinPlayers = 1, -- set to 2+ for live servers; 1 lets you test solo in Studio
-	Intermission = 15,
-	SoloIntermission = 6,
+	MinPlayers = 2, -- public heats only
+	HeatSize = CompetitiveConfig.Modes.squall.targetPlayers,
+	Intermission = 12,
 	SoloResults = 5,
 	Countdown = 3,
 	Duration = 180,

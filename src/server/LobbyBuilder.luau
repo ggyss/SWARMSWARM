@@ -205,6 +205,16 @@ function LobbyBuilder.build()
 	label.RichText = true
 	label.Text = 'HOP<font color="#FFCF54">STORM</font>'
 	label.Parent = surface(sign, 1040, 200)
+	local strip = block("LiveBoard", v(0,21.45,-31), v(40,2.2,0.45), ink)
+	local ticker = Instance.new("TextLabel")
+	ticker.Name = "LiveStandings"
+	ticker.Size = UDim2.fromScale(1,1)
+	ticker.BackgroundTransparency = 1
+	ticker.Font = Enum.Font.GothamBold
+	ticker.TextColor3 = hex("66F6D1")
+	ticker.TextScaled = true
+	ticker.Text = "JOIN A PUBLIC RACE"
+	ticker.Parent = surface(strip, 1040, 57)
 
 	lobby.Parent = workspace
 	-- Give the new garden priority over Roblox's template SpawnLocation.
