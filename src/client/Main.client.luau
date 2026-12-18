@@ -15,6 +15,8 @@ local Sim = require(Shared.Sim)
 local Input = require(script.Parent.Input)
 local RaceClient = require(script.Parent.RaceClient)
 local UI = require(script.Parent.UI)
+local Celebrations = require(script.Parent.Celebrations)
+local Boards = require(script.Parent.Boards)
 
 UI.init({
 	onAction = function()
@@ -25,14 +27,27 @@ UI.init({
 	end,
 })
 RaceClient.start()
+Celebrations.init()
+Boards.init()
+local lastPhase = "Waiting"
 
 Remotes.MatchState.OnClientEvent:Connect(function(ms)
 	RaceClient.onMatchState(ms)
 	UI.onMatchState(ms)
+	Celebrations.onMatchState(ms)
+	Boards.onMatchState(ms)
+	lastPhase = ms.phase
 end)
 Remotes.Results.OnClientEvent:Connect(UI.onResults)
 Remotes.Feed.OnClientEvent:Connect(UI.onFeed)
-Remotes.ProfileUpdate.OnClientEvent:Connect(UI.setProfile)
+Remotes.ProfileUpdate.OnClientEvent:Connect(function(p)
+	UI.setProfile(p)
+	Celebrations.setProfile(p)
+end)
+Remotes.Highlight.OnClientEvent:Connect(Celebrations.onHighlight)
+Remotes.Progress.OnClientEvent:Connect(function(report)
+	Celebrations.onProgress(report, UI.resultsCard())
+end)
 Remotes.ShopResult.OnClientEvent:Connect(UI.onShopResult)
 
 local POWER_TEXT = {
@@ -75,6 +90,9 @@ end)
 
 RunService.RenderStepped:Connect(function()
 	local s = RaceClient.localState()
+	if RaceClient.isRacer() then
+		Celebrations.raceUpdate(s, lastPhase)
+	end
 	UI.update({
 		state = s,
 		heights = RaceClient.heights,
@@ -103,9 +121,13 @@ task.spawn(function()
 	end
 	if init.profile then
 		UI.setProfile(init.profile)
+		Celebrations.setProfile(init.profile)
 	end
 	if init.match then
 		RaceClient.onMatchState(init.match)
 		UI.onMatchState(init.match)
+		Celebrations.onMatchState(init.match)
+		Boards.onMatchState(init.match)
+		lastPhase = init.match.phase
 	end
 end)

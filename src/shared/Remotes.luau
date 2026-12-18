@@ -18,12 +18,15 @@ local EVENTS = {
 	"ShopResult", -- S->C  {ok, message, granted}
 	"SettingsUpdate", -- C->S  {ReduceEffects, OpponentCosmetics}
 	"Report", -- C->S  {userId, reason} after a match
+	"Highlight", -- S->C  live moments {kind, text, id, global} (Competitive/Highlights)
+	"Progress", -- S->C  own post-match progress report (Competitive/Progress)
 }
 local UNRELIABLE = {
 	"World", -- S->C  everyone's positions, 10 Hz
 }
 local FUNCTIONS = {
 	"GetInit", -- C->S  handshake (physics version) -> match state + profile
+	"GetBoards", -- C->S  small leaderboards: server, friends, country, tier, today, global
 }
 
 local Remotes = {}
