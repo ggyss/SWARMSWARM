@@ -15,8 +15,11 @@ local Sim = require(Shared.Sim)
 local Input = require(script.Parent.Input)
 local RaceClient = require(script.Parent.RaceClient)
 local UI = require(script.Parent.UI)
+<<<<<<< HEAD
 local Brainrot = require(script.Parent.Brainrot)
 local RetentionUI = require(script.Parent.RetentionUI)
+=======
+>>>>>>> origin/competitive-best-feel-main
 local Celebrations = require(script.Parent.Celebrations)
 local Boards = require(script.Parent.Boards)
 
@@ -35,6 +38,7 @@ RaceClient.start()
 Celebrations.init()
 Boards.init()
 local lastPhase = "Waiting"
+<<<<<<< HEAD
 
 local function setProfile(p)
 	UI.setProfile(p)
@@ -42,10 +46,13 @@ local function setProfile(p)
 	Brainrot.setProfile(p)
 	RetentionUI.setProfile(p)
 end
+=======
+>>>>>>> origin/competitive-best-feel-main
 
 Remotes.MatchState.OnClientEvent:Connect(function(ms)
 	RaceClient.onMatchState(ms)
 	UI.onMatchState(ms)
+<<<<<<< HEAD
 	Brainrot.onMatchState(ms)
 	RetentionUI.onMatchState(ms)
 	Celebrations.onMatchState(ms)
@@ -56,9 +63,21 @@ Remotes.Results.OnClientEvent:Connect(function(res)
 	UI.onResults(res)
 	Brainrot.onResults(res)
 	task.spawn(RetentionUI.onResults, res)
+=======
+	Celebrations.onMatchState(ms)
+	Boards.onMatchState(ms)
+	lastPhase = ms.phase
+>>>>>>> origin/competitive-best-feel-main
 end)
 Remotes.Feed.OnClientEvent:Connect(UI.onFeed)
+<<<<<<< HEAD
 Remotes.ProfileUpdate.OnClientEvent:Connect(setProfile)
+=======
+Remotes.ProfileUpdate.OnClientEvent:Connect(function(p)
+	UI.setProfile(p)
+	Celebrations.setProfile(p)
+end)
+>>>>>>> origin/competitive-best-feel-main
 Remotes.Highlight.OnClientEvent:Connect(Celebrations.onHighlight)
 Remotes.Progress.OnClientEvent:Connect(function(report)
 	Celebrations.onProgress(report, UI.resultsCard())
@@ -109,7 +128,11 @@ RunService.RenderStepped:Connect(function(dt)
 	if RaceClient.isRacer() then
 		Celebrations.raceUpdate(s, lastPhase)
 	end
+<<<<<<< HEAD
 	local info = {
+=======
+	UI.update({
+>>>>>>> origin/competitive-best-feel-main
 		state = s,
 		heights = RaceClient.heights,
 		spectating = RaceClient.spectating,
@@ -138,13 +161,21 @@ task.spawn(function()
 		return
 	end
 	if init.profile then
+<<<<<<< HEAD
 		setProfile(init.profile)
+=======
+		UI.setProfile(init.profile)
+		Celebrations.setProfile(init.profile)
+>>>>>>> origin/competitive-best-feel-main
 	end
 	if init.match then
 		RaceClient.onMatchState(init.match)
 		UI.onMatchState(init.match)
+<<<<<<< HEAD
 		Brainrot.onMatchState(init.match)
 		RetentionUI.onMatchState(init.match)
+=======
+>>>>>>> origin/competitive-best-feel-main
 		Celebrations.onMatchState(init.match)
 		Boards.onMatchState(init.match)
 		lastPhase = init.match.phase

@@ -400,6 +400,32 @@ local function finishMatch()
 		return { kind = "height", value = (above.state.maxY - me.state.maxY) / Config.STUDS_PER_METRE }
 	end
 
+	-- gap to the player one place above, for near-miss lines
+	local elimTick = {}
+	local endTick = 0
+	for _, e in match.eliminated do
+		elimTick[e.userId] = e.tick
+	end
+	for _, r in order do
+		endTick = math.max(endTick, r.state.tick)
+	end
+	local function aboveGap(place)
+		if place <= 1 then
+			return nil
+		end
+		local me, above = order[place], order[place - 1]
+		if me.state.alive and above.state.alive then
+			return { kind = "height", value = (above.state.maxY - me.state.maxY) / Config.STUDS_PER_METRE }
+		end
+		local myTick = elimTick[me.userId] or endTick
+		local aboveTick = above.state.alive and endTick or (elimTick[above.userId] or endTick)
+		if aboveTick > myTick then
+			return { kind = "time", value = (aboveTick - myTick) / TICK }
+		end
+		-- same tick: decided on height
+		return { kind = "height", value = (above.state.maxY - me.state.maxY) / Config.STUDS_PER_METRE }
+	end
+
 	-- rating (ranked only, eligible players only)
 	local updates = {}
 	local rankBefore = {}
@@ -564,7 +590,10 @@ local function resetMatch()
 	match.goTime = nil
 	match.world = nil
 	match.ranked = false
+<<<<<<< HEAD
 	match.dailyTower = false
+=======
+>>>>>>> origin/competitive-best-feel-main
 	match.highlights = nil
 end
 
@@ -618,7 +647,11 @@ local function runOnce()
 		DataService.pin(p.UserId)
 		setFrozen(p, true)
 	end
+<<<<<<< HEAD
 	RetentionService.prefetchFriends(match.order)
+=======
+	match.ranked = Config.Ranked.Enabled and not isPrivateServer() and #match.order >= Config.Ranked.MinPlayers
+>>>>>>> origin/competitive-best-feel-main
 	match.highlights = Highlights.new(#match.order)
 
 	-- Countdown (input locked: the simulation starts at GO)
