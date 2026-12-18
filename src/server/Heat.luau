@@ -362,7 +362,7 @@ function Heat.new(id, entrants, votes, attempts)
 			local ahead = n - place
 			local sparks, xp = 0, 0
 			if rewardsOn then
-				sparks = RW.BaseSparks + ahead * RW.SparksPerPlaceAhead + math.floor(heightM / 10) * RW.SparksPerTenMetres + s.sparks * RW.SparksPerPickup
+				sparks = RW.BaseSparks + ahead * RW.SparksPerPlaceAhead + math.floor(heightM / 10) * RW.SparksPerTenMetres + s.sparks * RW.SparksPerPickup + s.perfectBonus + s.realmBonus
 				xp = RW.BaseXP + ahead * RW.XPPerPlaceAhead + math.floor(heightM / 5) * RW.XPPerFiveMetres
 				if place == 1 and n > 1 then
 					sparks += RW.WinBonusSparks
@@ -373,7 +373,7 @@ function Heat.new(id, entrants, votes, attempts)
 				name = r.name,
 				place = place,
 				heightM = heightM,
-				peakChain = s.peakChain,
+				peakChain = s.peakChain, perfect = s.perfect, skillBonus = rewardsOn and (s.perfectBonus + s.realmBonus) or 0,
 				reason = s.alive and "Survived" or s.reason,
 				sparks = sparks,
 				xp = xp,
@@ -418,7 +418,7 @@ function Heat.new(id, entrants, votes, attempts)
 				local level, unlocked = DataService.applyMastery(data, s.peakChain)
 				row.mastery = level
 				row.newlyUnlocked = unlocked
-				for _, id in DataService.grantEarned(data) do
+				for _, id in DataService.grantEarned(data, s.perfect) do
 					table.insert(row.newlyUnlocked, id)
 				end
 				DataService.changed(r.userId)

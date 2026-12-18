@@ -62,7 +62,9 @@ local DEATH_TEXT = {
 }
 RaceClient.onEvent(function(kind, arg)
 	Music.onEvent(kind, arg)
-	if kind == "chain" then
+	if kind == "realm" then
+		UI.toast((arg == "Crystal" and "Prism Grotto" or "Moonpool") .. "  +1 per Spark", 2)
+	elseif kind == "chain" then
 		UI.toast(string.format("%d in a row!  •  Sky streak", arg), 1.2)
 	elseif kind == "power" then
 		UI.toast(POWER_TEXT[arg] or arg, 2)

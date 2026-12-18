@@ -129,7 +129,11 @@ end
 
 function Music.onEvent(kind, _arg)
 	local now = os.clock()
-	if kind == "chain" and _arg and _arg > 15 then
+	if kind == "perfect" then
+		note(root + 12 + math.min(4, _arg - 1) * 2, 0.1)
+	elseif kind == "realm" then
+		flourish({root+4, root+7, root+12, root+16}, 0.13)
+	elseif kind == "chain" and _arg and _arg > 15 then
 		flourish({root, root+4, root+7, root+12}, 0.11)
 	elseif kind == "bounce" and now - lastBounce > 0.14 then
 		lastBounce = now

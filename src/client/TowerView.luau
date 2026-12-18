@@ -163,7 +163,62 @@ function TowerView:_buildStatic()
 end
 
 function TowerView:_makePlatform(p)
-	return PlatformArt.new(self.folder, p, KIND_COLOR[p.kind] or KIND_COLOR.Leaf)
+	local model = PlatformArt.new(self.folder, p, KIND_COLOR[p.kind] or KIND_COLOR.Leaf)
+	if p.portal then
+		local gate = Instance.new("BillboardGui")
+		gate.Name = "Gate"
+		gate.Size = UDim2.fromScale(4.8, 4.8)
+		gate.StudsOffsetWorldSpace = Vector3.new(0, 2.85, 1.5)
+		gate.LightInfluence = 0
+		gate.Parent = model.Lip
+		local tint = Color3.fromHex(p.portal == "Crystal" and "EDB4FF" or "75FFEA")
+		for i = 1, 2 do
+			local ring = Instance.new("Frame")
+			ring.AnchorPoint = Vector2.new(0.5,0.5)
+			ring.Position = UDim2.fromScale(0.5,0.5)
+			local size = i == 1 and 0.94 or 0.5
+			ring.Size = UDim2.fromScale(size,size)
+			ring.BackgroundColor3 = Color3.fromHex("482B81")
+			ring.BackgroundTransparency = i == 1 and 0.46 or 0.82
+			ring.Rotation = 45
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(i == 1 and 0.5 or 0.08,0)
+			corner.Parent = ring
+			local edge = Instance.new("UIStroke")
+			edge.Color, edge.Thickness = tint, i == 1 and 3 or 2
+			edge.Parent = ring
+			ring.Parent = gate
+		end
+	end
+	return model
+end
+
+function TowerView:perfect(state, chain, reduced)
+	local marker = newPart(self.folder, {
+		Name = "Precision", Transparency = 1, Size = Vector3.one * 0.1,
+		Position = self:toWorld(state.x, state.y - 2.7, -2),
+	})
+	local board = Instance.new("BillboardGui")
+	board.Size = UDim2.fromOffset(166, 20)
+	board.AlwaysOnTop = true
+	board.Parent = marker
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1,1)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBlack
+	text.TextSize = 14
+	text.TextColor3 = Color3.fromHex("FFDF71")
+	text.TextStrokeColor3 = Color3.fromHex("392856")
+	text.TextStrokeTransparency = 0.12
+	text.Text = chain > 1 and ("PERFECT x" .. chain) or "PERFECT"
+	if state.perfect <= 10 then text.Text ..= "  " .. state.perfect .. "/10" end
+	text.Parent = board
+	if not reduced then
+		game:GetService("TweenService"):Create(text,TweenInfo.new(0.4,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{
+			TextTransparency=1, TextStrokeTransparency=1,
+		}):Play()
+	end
+	game:GetService("Debris"):AddItem(marker,0.42)
 end
 
 function TowerView:_makeHazard(h)
@@ -294,6 +349,7 @@ function TowerView:update(t, camY, localState, reduced)
 		elseif p.kind == "Fake" then
 			alpha = 0.15
 		end
+		if p.portal then part.Lip.Gate.Enabled = not localState or p.y > localState.portalY end
 		PlatformArt.place(part, self:toWorld(Sim.wrap(x), y, 0), alpha)
 	end
 
@@ -337,7 +393,7 @@ function TowerView:update(t, camY, localState, reduced)
 	end
 
 	local sy = Sim.squallY(t)
-	self.sky:update(t,camY,reduced)
+	self.sky:update(t,camY,reduced,localState and localState.alive and localState.realm or nil)
 	for side, edge in self.edges do
 		edge.Position = self:toWorld(side * HALF, camY, 0)
 	end

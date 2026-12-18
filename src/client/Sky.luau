@@ -168,11 +168,19 @@ function Sky.new(panel,origin,biomes,unit)
 		end
 		table.insert(self.clouds,{frame=cloud,parts=parts,x=sign*rng:NextInteger(395,880),phase=i*100,speed=s})
 	end
+	self.dimension = require(script.Parent.DimensionArt).new(sky)
 	self:update(0,0)
 	return self
 end
 
-function Sky:update(t,y,reduced)
+function Sky:update(t,y,reduced,realm)
+	local now = os.clock()
+	local step = math.min(1, (now - (self.lastFrame or now)) / 0.55)
+	self.lastFrame = now
+	if realm and (self.weight or 0) == 0 then self.realm = realm end
+	local entering = realm and realm == self.realm
+	self.weight = math.clamp((self.weight or 0) + (entering and step or -step), 0, 1)
+	self.dimension:update(self.realm, self.weight, t, reduced)
 	if reduced then t = 0 end
 	self.panel.Position = self.origin + Vector3.new(0,y,40)
 	local camera = workspace.CurrentCamera

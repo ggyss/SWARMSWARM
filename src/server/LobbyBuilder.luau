@@ -1,5 +1,5 @@
 --!nonstrict
--- Hopstorm's floating launch garden. Everything is static and built once.
+-- Hopstorm's floating launch garden. Built once per server.
 -- Authored Lobby models take precedence; keep the three board names and
 -- Board.Frame.{Title,Row1..Row10} in sync with LeaderboardService.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config)
@@ -86,6 +86,7 @@ function LobbyBuilder.build()
 	lobby.Name = "Lobby"
 	-- Clear the Studio template without modifying its floor or global lighting.
 	local origin = Config.LobbyOrigin + v(0, 150, 0)
+	local players = game:GetService("Players")
 	local function block(name, pos, size, tint, solid, rotation)
 		local p = Instance.new("Part")
 		p.Name = name
@@ -155,6 +156,97 @@ function LobbyBuilder.build()
 		end
 	end
 
+	-- Sky lilies. A normal running jump from each centre reaches the next lily.
+	-- The lawn below stays open, so missing a step never costs a life.
+	local steps = {
+		v(16,0.65,16), v(21,3,10), v(26,5.35,4),
+		v(22,7.7,-2), v(26,10.05,-8), v(28,12.4,-15),
+	}
+	local function placard(pos, angle, text, tint)
+		local yaw = CFrame.Angles(0,angle,0)
+		block("Stem", pos-v(0,1.9,0), v(0.36,3.8,0.36), ink)
+		block("Border", pos-yaw*v(0,0,0.16), v(9.6,2.4,0.35), tint, false, yaw)
+		local sign = block("PracticeSign", pos, v(9.25,2.05,0.3), ink, false, yaw)
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(0.94,0.88)
+		label.Position = UDim2.fromScale(0.03,0.06)
+		label.TextScaled = true
+		label.Text = text
+		label.Font = Enum.Font.FredokaOne
+		label.TextColor3 = hex(tint)
+		label.Parent = surface(sign, 460,100)
+	end
+	placard(v(21,4,17), -0.95, "PRACTICE  •  JUMP", cream)
+	local finish = steps[#steps]
+	placard(finish+v(0,3.8,-3.6), -0.2, "FINISH!", gold)
+	local goal
+	for i, top in steps do
+		local nextTop = steps[i+1]
+		local diameter = nextTop and 6.3 or 7.6
+		local tint = nextTop and (i%2 == 1 and "66F6D1" or "93DCFF") or gold
+		local pad = disc("Lily"..i, top.X,top.Y-0.32,top.Z, diameter,0.64, ink, true)
+		disc("LilyTrim", top.X,top.Y,top.Z, diameter-0.3,0.08, cream)
+		disc("LilyFace", top.X,top.Y+0.05,top.Z, diameter-0.85,0.08, tint)
+		for j = 1, 6 do
+			local a = j*math.pi/3
+			local edge = top+v(math.sin(a),0,math.cos(a))*(diameter/2-0.35)
+			puff("Petal", edge-v(0,0.4,0), v(2.2,0.65,2.2), nextTop and "39BCA8" or "FF93BC")
+		end
+		if nextTop then
+			local direction = CFrame.lookAt(top, v(nextTop.X,top.Y,nextTop.Z)).Rotation
+			for _, side in {-1,1} do
+				block("Aim", top+direction*v(side*0.63,0.11,0), v(1.85,0.05,0.46), ink,
+					false, direction*CFrame.Angles(0,-side*0.72,0))
+			end
+		else
+			goal = pad
+			block("Star", top+v(0,0.11,0), v(2.8,0.05,2.8), cream, false, CFrame.Angles(0,math.pi/4,0))
+		end
+	end
+
+	local marker = Instance.new("Attachment")
+	-- The cylinder's local X axis points up.
+	marker.Position = v(0.5,0,0)
+	marker.Parent = goal
+	local burst = Instance.new("ParticleEmitter")
+	burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	burst.Rate = 0
+	burst.Color = ColorSequence.new(hex(gold),hex("FF93BC"))
+	burst.EmissionDirection = Enum.NormalId.Right
+	burst.SpreadAngle = Vector2.new(45,45)
+	burst.Speed = NumberRange.new(10,16)
+	burst.Acceleration = v(0,-25,0)
+	burst.Lifetime = NumberRange.new(0.55,0.9)
+	burst.Parent = marker
+	local lastBloom = setmetatable({}, {__mode="k"})
+	goal.CanTouch = true
+	goal.Touched:Connect(function(hit)
+		local character = hit.Parent
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") or root.Anchored then return end
+		if not character:IsA("Model") or not players:GetPlayerFromCharacter(character) then return end
+		local now = os.clock()
+		if root.Position.Y < origin.Y+finish.Y or now-(lastBloom[character] or -10) < 3 then return end
+		lastBloom[character] = now
+		burst:Emit(18)
+	end)
+	local retry = Instance.new("ProximityPrompt")
+	retry.ActionText = "Try again"
+	retry.ObjectText = "Sky Lilies"
+	retry.MaxActivationDistance = 6
+	retry.RequiresLineOfSight = false
+	retry.Parent = marker
+	retry.Triggered:Connect(function(player)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root or root.Anchored or (root.Position-marker.WorldPosition).Magnitude > 7 then return end
+		if root.Position.Y < origin.Y+finish.Y then return end
+		local start = origin+steps[1]+v(0,3.5,0)
+		root.AssemblyLinearVelocity = Vector3.zero
+		character:PivotTo(CFrame.lookAt(start,start+v(5,0,-6)))
+	end)
+
 	-- Tiered fruit trees with hanging sparks, framing the view from spawn.
 	for _, side in { -1, 1 } do
 		for i, pos in { v(36,0,-24), v(44,0,1), v(31,0,27) } do
@@ -223,7 +315,6 @@ function LobbyBuilder.build()
 			player.RespawnLocation = spawn
 		end
 	end
-	local players = game:GetService("Players")
 	players.PlayerAdded:Connect(setSpawn)
 	for _, player in players:GetPlayers() do
 		setSpawn(player)

@@ -1,16 +1,16 @@
 {
   "game": "Hopstorm",
-  "version": 2,
+  "version": 3,
   "rules": {
     "sharedHitbox": true,
     "cosmeticsAffectPhysics": false,
     "paidRandomItems": false,
     "visualSizeTolerance": 0.1,
     "hitboxPaddingStuds": 0.4,
-    "trailMaxLifetime": 1.0,
+    "trailMaxLifetime": 1,
     "trailMaxOpacity": 0.4,
     "landingPuffMaxDuration": 0.35,
-    "poofMaxDuration": 1.0,
+    "poofMaxDuration": 1,
     "emotesAllowedIn": [
       "Lobby",
       "Results"
@@ -97,6 +97,156 @@
       "priceSparks": null,
       "earnSource": null,
       "defaultOwned": true
+    },
+    {
+      "id": "hop_jelly",
+      "slot": "Hopper",
+      "name": "Jellydrop",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "hop_crystal",
+      "slot": "Hopper",
+      "name": "Amethyst",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": 450,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_sun",
+      "slot": "Hopper",
+      "name": "Sundrop",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": 1050,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "hat_none",
+      "slot": "Headwear",
+      "name": "No Hat",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "hat_halo",
+      "slot": "Headwear",
+      "name": "Honey Halo",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "hat_reed",
+      "slot": "Headwear",
+      "name": "Lily Reed",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "hat_crown",
+      "slot": "Headwear",
+      "name": "Cherry Crown",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": 360,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "wings_none",
+      "slot": "Wings",
+      "name": "No Wings",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "wings_fairy",
+      "slot": "Wings",
+      "name": "Dew Fairy",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "wings_ember",
+      "slot": "Wings",
+      "name": "Ember Moth",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": 900,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "wings_eclipse",
+      "slot": "Wings",
+      "name": "Eclipse",
+      "rarity": "Legendary",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "racePerfect:10",
+      "defaultOwned": false
+    },
+    {
+      "id": "cape_none",
+      "slot": "Cape",
+      "name": "No Cape",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "cape_night",
+      "slot": "Cape",
+      "name": "Nightfall",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true
+    },
+    {
+      "id": "cape_blossom",
+      "slot": "Cape",
+      "name": "Cherry Bloom",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": 150,
+      "earnSource": null,
+      "defaultOwned": false
+    },
+    {
+      "id": "cape_sun",
+      "slot": "Cape",
+      "name": "Sunrise",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": 550,
+      "earnSource": null,
+      "defaultOwned": false
     },
     {
       "id": "hop_budlight",
@@ -268,6 +418,28 @@
       "earnSource": null,
       "defaultOwned": true,
       "reducedVariantId": "trail_breeze_line_reduced"
+    },
+    {
+      "id": "trail_opal",
+      "slot": "BounceTrail",
+      "name": "Opal Mist",
+      "rarity": "Common",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": null,
+      "defaultOwned": true,
+      "reducedVariantId": "trail_opal_reduced"
+    },
+    {
+      "id": "trail_sunray",
+      "slot": "BounceTrail",
+      "name": "Sunray",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": 320,
+      "earnSource": null,
+      "defaultOwned": false,
+      "reducedVariantId": "trail_sunray_reduced"
     },
     {
       "id": "trail_dandelion_fluff",

@@ -167,8 +167,10 @@ function DataService.applyMastery(data, peakChain)
 end
 
 -- grant any earn-only cosmetics the player now qualifies for
-function DataService.grantEarned(data)
-	local new = Cosmetics.newlyEarned(data.Owned, DataService.earnStats(data))
+function DataService.grantEarned(data, racePerfect)
+	local stats = DataService.earnStats(data)
+	stats.racePerfect = racePerfect or 0
+	local new = Cosmetics.newlyEarned(data.Owned, stats)
 	for _, id in new do
 		data.Owned[id] = true
 	end

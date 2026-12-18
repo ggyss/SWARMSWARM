@@ -39,6 +39,7 @@ local ms = nil
 local gui
 local el = {}
 local currentTab = "Hopper"
+local previewable = { Hopper=true, Headwear=true, Wings=true, Cape=true, BounceTrail=true }
 local previewId, previewModel, previewStarted
 local previewRows = {}
 local onSettings = nil
@@ -288,7 +289,7 @@ end
 local function layoutShop()
 	local size = gui.AbsoluteSize
 	local tabWidth = math.clamp(math.floor(size.X * 0.21), 74, 150)
-	local height = currentTab == "Hopper" and math.clamp(math.floor(size.Y * 0.24), 92, 152) or 0
+	local height = previewable[currentTab] and math.clamp(math.floor(size.Y * 0.24), 92, 152) or 0
 	local offset = height > 0 and height + 8 or 0
 	local portrait = math.max(0, math.min(height - 8, math.max(68, math.floor((size.X - tabWidth - 56) * 0.38))))
 	el.tabs.Size = UDim2.new(0, tabWidth, 1, -68)
@@ -316,6 +317,8 @@ local function buildShop()
 	table.insert(tabs, "Crates & Packs")
 	for _, slot in tabs do
 		button({ Parent = el.tabs, Size = UDim2.new(1, -8, 0, 40), Text = slot, BackgroundColor3 = MIDNIGHT, TextColor3 = PEARL }, function()
+			releasePreview()
+			previewId = nil
 			currentTab = slot
 			el.list.CanvasPosition = Vector2.zero
 			UI.refreshShop()
@@ -483,6 +486,7 @@ local function earnText(source)
 	local map = {
 		level = "Reach level %s",
 		chain = "Landing chain of %s",
+		racePerfect = "%s perfect landings in one race",
 		wins = "Win %s races",
 		stomps = "Stomp %s Gremlins",
 		height = "Reach %s m",
@@ -532,11 +536,13 @@ local function itemActions(item, addBtn)
 end
 
 local function tryOn(item)
-	if not el.shop.Visible or currentTab ~= "Hopper" then return end
+	if not el.shop.Visible or not previewable[currentTab] then return end
 	if previewId ~= item.id or not previewModel then
 		releasePreview()
+		local outfit = table.clone(profile and profile.Equipped or {})
+		outfit[item.slot] = item.id
 		local view = HopperView.new({
-			name = item.name, equipped = { Hopper = item.id }, isLocal = true,
+			name = item.name, equipped = outfit, isLocal = true, previewTrail = item.slot == "BounceTrail",
 			parent = el.viewport, reduce = true,
 		})
 		view.billboard.Enabled = false
@@ -567,7 +573,7 @@ local function tryOn(item)
 end
 
 local function shopRow(order, item)
-	local hopper = item.slot == "Hopper"
+	local hopper = previewable[item.slot]
 	local width = hopper and 0.64 or 0.5
 	local row = make("Frame", { Parent = el.list, LayoutOrder = order, Size = UDim2.new(1, -10, 0, 54), BackgroundColor3 = MIDNIGHT }, { corner(10) })
 	make("Frame", { Parent = row, Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = Cosmetics.RarityColor[item.rarity] or PEARL }, { corner(3) })
@@ -575,7 +581,9 @@ local function shopRow(order, item)
 	local detail = item.earnSource and earnText(item.earnSource)
 	if hopper then
 		if profile and profile.Owned[item.id] then
-			detail = profile.Equipped.Hopper == item.id and "Equipped" or "Owned"
+			detail = profile.Equipped[item.slot] == item.id and "Equipped" or "Owned"
+		elseif item.priceSparks then
+			detail = item.priceSparks .. " Sparks"
 		elseif item.priceRobux then
 			detail = "R$ " .. item.priceRobux
 		end
@@ -597,7 +605,7 @@ end
 function UI.refreshShop()
 	layoutShop()
 	table.clear(previewRows)
-	if currentTab ~= "Hopper" then releasePreview() end
+	if not previewable[currentTab] then releasePreview() end
 	for _, c in el.list:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
@@ -646,8 +654,8 @@ function UI.refreshShop()
 	for i, item in items do
 		shopRow(i, item)
 	end
-	if currentTab == "Hopper" and items[1] then
-		local selected = previewId or (profile and profile.Equipped.Hopper)
+	if previewable[currentTab] and items[1] then
+		local selected = previewId or (profile and profile.Equipped[currentTab])
 		tryOn((selected and Cosmetics.get(selected)) or items[1])
 	end
 	if currentTab == "Emote" or currentTab == "LobbyPet" or currentTab == "ResultsPose" then
@@ -805,6 +813,7 @@ function UI.onResults(res)
 			end
 			el.resultsTitle.Text = string.format("%s#%d   •   %d m", res.ranked and "RANKED   " or "", row.place, row.heightM)
 			el.summary.Text = string.format("%sNext target %d m   •   Best streak %d", record and (ms.daily and "DAILY BEST!   " or "NEW BEST!   ") or "", nextGoal, row.peakChain or 0)
+			el.summary.Text ..= string.format("  |  %d perfect  |  +%d bonus", row.perfect or 0, row.skillBonus or 0)
 		end
 		local f = make("Frame", { Parent = el.resultsList, LayoutOrder = row.place, Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = me and Color3.fromHex("#354A74") or MIDNIGHT }, { corner(8) })
 		local reason = REASON_TEXT[row.reason] or string.gsub(tostring(row.reason), "^Hazard:", "")
@@ -857,11 +866,11 @@ local function steerHint()
 	return "A / D steer   •   W / S look   •   Space shield"
 end
 function UI.update(info)
-	if previewModel and el.shop.Visible and currentTab == "Hopper" then
+	if previewModel and el.shop.Visible and previewable[currentTab] then
 		local t = reduced() and 0 or os.clock() - previewStarted
 		local focus = Vector3.new(0, 0.1, 0)
-		local orbit = CFrame.Angles(0, 0.85 * math.sin(t * 1.6), 0)
-		el.previewCamera.CFrame = CFrame.lookAt(focus + orbit * Vector3.new(0, 0.3, -7.1), focus)
+		local orbit = CFrame.Angles(0, (currentTab == "Cape" and 2.65 or currentTab == "Wings" and 2.95 or 0) + 0.85 * math.sin(t * 1.6), 0)
+		el.previewCamera.CFrame = CFrame.lookAt(focus + orbit * Vector3.new(0, 0.3, -9.6), focus)
 	end
 	if not ms then
 		return
@@ -947,6 +956,10 @@ function UI.update(info)
 		el.fill.BackgroundColor3 = el.goal.TextColor3
 		if info.ghostBestM and info.ghostBestM > 0 and not reduced() then
 			el.goal.Text = string.format("%s   •   Ghost %d m", zone.name, math.floor(info.ghostBestM))
+		end
+		if s.realm then
+			local name = s.realm == "Crystal" and "Prism Grotto" or "Moonpool"
+			el.goal.Text = string.format("%s  |  %ds  |  +1 per Spark", name, math.ceil((s.realmUntil - s.tick) / Config.TickRate))
 		end
 		local startM = zone.to == math.huge and math.max(zone.from,stage*50) or zone.from
 		el.fill.Size = UDim2.fromScale(math.clamp((s.maxY / Config.STUDS_PER_METRE - startM)/(goal-startM),0,1),1)

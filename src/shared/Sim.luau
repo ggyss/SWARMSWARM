@@ -51,6 +51,15 @@ Sim.wrap = wrap
 function Sim.newWorld(seed: number)
 	local gen = TowerGenerator.new(seed, BiomeConfig)
 	gen:GenerateTo(Config.Match.PrebuildM * BiomeConfig.STUDS_PER_METRE)
+	-- Mark existing stable pads without consuming generator randomness.
+	local threshold, portal = 30, 1
+	for _, pad in gen.route do
+		if pad.kind == "Leaf" and pad.y >= threshold * Config.STUDS_PER_METRE then
+			pad.portal = portal % 2 == 1 and "Crystal" or "Lagoon"
+			threshold += 75
+			portal += 1
+		end
+	end
 	local byId = {}
 	for _, p in gen.platforms do
 		byId[p.id] = p
@@ -144,6 +153,8 @@ function Sim.newState()
 		chain = 0,
 		peakChain = 0,
 		highestPad = 0,
+		perfect = 0, perfectChain = 0, perfectBonus = 0,
+		portalY = 0, realmUntil = 0, realmBonus = 0,
 		maxY = 0, -- best foot height (studs)
 		alive = true,
 		reason = nil,
@@ -214,6 +225,10 @@ end
 local EPS = 1e-3
 function Sim.differs(a, b): boolean
 	if a.alive ~= b.alive or a.held ~= b.held or a.coil ~= b.coil then
+		return true
+	end
+	if a.perfect ~= b.perfect or a.perfectChain ~= b.perfectChain or a.perfectBonus ~= b.perfectBonus
+		or a.realm ~= b.realm or a.realmUntil ~= b.realmUntil or a.portalY ~= b.portalY or a.realmBonus ~= b.realmBonus then
 		return true
 	end
 	if a.sparks ~= b.sparks or a.stomps ~= b.stomps or a.bounces ~= b.bounces then
@@ -290,6 +305,7 @@ function Sim.step(world, s, code: number)
 	end
 	local gen = world.gen
 	local events = nil
+	if s.realm and s.tick >= s.realmUntil then s.realm = nil end
 	local function emit(e)
 		events = events or {}
 		table.insert(events, e)
@@ -357,6 +373,22 @@ function Sim.step(world, s, code: number)
 			if KINDS[best.kind].singleUse then
 				s.broken[best.id] = true
 			end
+			local center = TowerGenerator.SamplePlatform(best, t1)
+			if best.y > s.highestPad and math.abs(circ(s.x - center)) <= math.min(0.8, best.w * 0.14) then
+				s.perfect += 1
+				s.perfectChain += 1
+				local bonus = math.min(3, 1 + math.floor((s.perfectChain - 1) / 3))
+				s.perfectBonus = math.min(30, s.perfectBonus + bonus)
+				emit({ "perfect", s.perfectChain })
+			else
+				s.perfectChain = 0
+			end
+			if best.portal and best.y > s.portalY then
+				s.portalY = best.y
+				s.realm = best.portal
+				s.realmUntil = s.tick + 12 * Config.TickRate
+				emit({ "realm", s.realm })
+			end
 			-- A chain counts new platform heights only. Riding a lift cannot farm it.
 			if best.y > s.highestPad then
 				s.highestPad = best.y
@@ -394,6 +426,7 @@ function Sim.step(world, s, code: number)
 			if dx * dx + dy * dy <= sr * sr then
 				s.got[sp.id] = true
 				s.sparks += 1
+				if s.realm then s.realmBonus += 1 end
 				emit({ "spark" })
 			end
 		end

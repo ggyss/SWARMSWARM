@@ -32,9 +32,13 @@ local ok, err = pcall(function()
 		assert(model:FindFirstChild(kind == "Fake" and "Warning" or "Fault"),kind)
 		model:Destroy()
 	end
+	for _, kind in {"Crystal", "Lagoon"} do
+		tower.sky.dimension:update(kind, 1, 0.4, false)
+		tower.sky.dimension:update(kind, 0, 0.5, true)
+	end
 	for _, item in require(shared.Cosmetics).Catalog.items do
-		if item.slot == "Hopper" then
-			local actor = HopperView.new({name=item.name, equipped={Hopper=item.id}, isLocal=true,parent=tower.folder})
+		if table.find({"Hopper","Headwear","Cape","Wings","BounceTrail"}, item.slot) then
+			local actor = HopperView.new({name=item.name, equipped={[item.slot]=item.id}, previewTrail=true, isLocal=true,parent=tower.folder})
 			actor:puff()
 			for _, n in {0,5,10,15,0} do
 				actor:set(tower:toWorld(0,3,-2), 15, 0)

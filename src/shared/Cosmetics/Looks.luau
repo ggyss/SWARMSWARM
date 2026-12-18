@@ -20,6 +20,20 @@ local PALETTE = {
 Looks.Outline = Color3.fromHex("#1B1F3B")
 
 local EXPLICIT = {
+	hop_jelly = { body = Color3.fromHex("#44D9E9"), accent = Color3.fromHex("#F74372") },
+	hop_crystal = { body = Color3.fromHex("#9862F3"), accent = Color3.fromHex("#AAFBFF") },
+	hop_sun = { body = Color3.fromHex("#FFA52F"), accent = Color3.fromHex("#FFF7C9") },
+	hat_reed = { colors = { Color3.fromHex("#37C8B9"), Color3.fromHex("#FFC948") } },
+	cape_blossom = { colors = { Color3.fromHex("#F675A4"), Color3.fromHex("#FFE3ED") } },
+	wings_eclipse = { colors = { Color3.fromHex("#282450"), Color3.fromHex("#FFE17D") } },
+	hat_halo = { colors = { Color3.fromHex("#FFF7A4"), Color3.fromHex("#FFAE76") } },
+	hat_crown = { colors = { Color3.fromHex("#FFCB48"), Color3.fromHex("#EC375F") } },
+	wings_fairy = { colors = { Color3.fromHex("#79FFDC"), Color3.fromHex("#C09CFF") } },
+	wings_ember = { colors = { Color3.fromHex("#FF6056"), Color3.fromHex("#FFE574") } },
+	cape_night = { colors = { Color3.fromHex("#474299"), Color3.fromHex("#8FEAFF") } },
+	cape_sun = { colors = { Color3.fromHex("#FF7937"), Color3.fromHex("#FFD863") } },
+	trail_opal = { colors = { Color3.fromHex("#78F3F9"), Color3.fromHex("#E2C0FF"), Color3.fromHex("#FFAED2") } },
+	trail_sunray = { colors = { Color3.fromHex("#FFF7AF"), Color3.fromHex("#FFC342"), Color3.fromHex("#FF6746") } },
 	hop_boing = { body = PALETTE[1], accent = PALETTE[6] },
 	hop_budlight = { body = Color3.fromHex("#50DFBA"), accent = Color3.fromHex("#FFF489") },
 	hop_dawnwing = { body = Color3.fromHex("#FFB68E"), accent = Color3.fromHex("#EB426E") },

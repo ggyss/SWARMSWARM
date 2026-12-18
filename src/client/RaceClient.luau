@@ -233,6 +233,8 @@ local function handleEvents(events, replaying)
 	for _, e in events do
 		if e[1] == "bounce" and myView then
 			myView:puff()
+		elseif e[1] == "perfect" and view then
+			view:perfect(state, e[2], settings.ReduceEffects)
 		elseif e[1] == "dead" then
 			if myView then
 				myView:poof()

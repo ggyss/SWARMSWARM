@@ -20,6 +20,9 @@ Cosmetics.Crate = Catalog.crate
 
 Cosmetics.Slots = {
 	"Hopper",
+	"Headwear",
+	"Wings",
+	"Cape",
 	"BounceTrail",
 	"LandingPuff",
 	"PoofEffect",
@@ -118,6 +121,8 @@ local function earned(source: string, stats): boolean
 		return n ~= nil and stats.level >= n
 	elseif kind == "chain" then
 		return n ~= nil and (stats.bestChain or 0) >= n
+	elseif kind == "racePerfect" then
+		return n ~= nil and (stats.racePerfect or 0) >= n
 	elseif kind == "wins" then
 		return n ~= nil and stats.wins >= n
 	elseif kind == "stomps" then
