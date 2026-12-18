@@ -26,6 +26,8 @@ local Sim = require(Shared.Sim)
 local Remotes = require(Shared.Remotes)
 local CompetitiveConfig = require(Shared.Competitive.CompetitiveConfig)
 local Rating = require(Shared.Competitive.Rating)
+local Progress = require(Shared.Competitive.Progress)
+local Highlights = require(Shared.Competitive.Highlights)
 
 local DataService = require(script.Parent.DataService)
 
@@ -46,6 +48,7 @@ local match = {
 	eliminated = {}, -- { {userId, tick, height} } in elimination order
 	ranked = false,
 	id = 0,
+	highlights = nil, -- Competitive/Highlights tracker for the current race
 }
 
 local function now()
@@ -229,10 +232,44 @@ local function worldPacket(serverTick)
 	return { tk = serverTick, p = list }
 end
 
+-- live highlight moments ("X took the lead", Final 3, overtakes, clutch escapes)
+local SPM = Config.STUDS_PER_METRE
+local HIT_R = Config.Physics.HitRadius
+local function updateHighlights(serverTick)
+	local hl = match.highlights
+	if not hl then
+		return
+	end
+	local rows = {}
+	for _, uid in match.order do
+		local r = match.racers[uid]
+		local s = r.state
+		table.insert(rows, {
+			id = uid,
+			name = r.name,
+			heightM = s.maxY / SPM,
+			alive = s.alive,
+			distSquallM = s.alive and (s.y - HIT_R - Sim.squallY(s.tick / TICK)) / SPM or nil,
+		})
+	end
+	for _, e in hl:update(serverTick / TICK, rows) do
+		local packet = { kind = e.kind, text = e.text, id = e.id, global = e.global }
+		if e.global then
+			Remotes.Highlight:FireAllClients(packet)
+		else
+			local r = match.racers[e.id]
+			if r and r.player.Parent then
+				Remotes.Highlight:FireClient(r.player, packet)
+			end
+		end
+	end
+end
+
 local function runRace()
 	local snapEvery = 1 / M.SnapshotHz
 	local worldEvery = 1 / M.WorldHz
-	local nextSnap, nextWorld = 0, 0
+	local highlightEvery = 0.2
+	local nextSnap, nextWorld, nextHighlight = 0, 0, 0
 	while true do
 		RunService.Heartbeat:Wait()
 		local serverTick = math.min(DURATION_TICKS, math.floor((now() - match.goTime) * TICK))
@@ -255,6 +292,10 @@ local function runRace()
 		if t >= nextWorld then
 			nextWorld = t + worldEvery
 			Remotes.World:FireAllClients(worldPacket(serverTick))
+		end
+		if t >= nextHighlight then
+			nextHighlight = t + highlightEvery
+			updateHighlights(serverTick)
 		end
 		local alive = aliveCount()
 		local count = #match.order
@@ -311,14 +352,42 @@ local function finishMatch()
 	local RW = Config.Rewards
 	local results = {}
 
+	-- gap to the player one place above, for near-miss lines
+	local elimTick = {}
+	local endTick = 0
+	for _, e in match.eliminated do
+		elimTick[e.userId] = e.tick
+	end
+	for _, r in order do
+		endTick = math.max(endTick, r.state.tick)
+	end
+	local function aboveGap(place)
+		if place <= 1 then
+			return nil
+		end
+		local me, above = order[place], order[place - 1]
+		if me.state.alive and above.state.alive then
+			return { kind = "height", value = (above.state.maxY - me.state.maxY) / Config.STUDS_PER_METRE }
+		end
+		local myTick = elimTick[me.userId] or endTick
+		local aboveTick = above.state.alive and endTick or (elimTick[above.userId] or endTick)
+		if aboveTick > myTick then
+			return { kind = "time", value = (aboveTick - myTick) / TICK }
+		end
+		-- same tick: decided on height
+		return { kind = "height", value = (above.state.maxY - me.state.maxY) / Config.STUDS_PER_METRE }
+	end
+
 	-- rating (ranked only, eligible players only)
 	local updates = {}
+	local rankBefore = {}
 	if match.ranked and rewardsOn then
 		local entries = {}
 		for place, r in order do
 			local data = DataService.get(r.userId)
 			if data and rankedEligible(r, data) then
 				local sq = data.Competitive.squall
+				rankBefore[r.userId] = { rp = sq.rp, placementsLeft = sq.placementsLeft, peakRp = sq.peakRp or 0 }
 				table.insert(entries, {
 					id = r.userId,
 					mu = sq.mu,
@@ -359,6 +428,7 @@ local function finishMatch()
 			newlyUnlocked = {},
 		}
 		local data = DataService.get(r.userId)
+		local bestHeightBefore = data and data.Stats.BestHeightM or 0
 		if data and rewardsOn then
 			data.Sparks += sparks
 			data.XP += xp
@@ -390,11 +460,42 @@ local function finishMatch()
 				data.Suspicion = (data.Suspicion or 0) + 5 -- heavy input loss; flag, don't punish
 			end
 			row.newlyUnlocked = DataService.grantEarned(data)
+
+			-- "I could be the best": progress report for this player
+			local u2 = updates[r.userId]
+			local sq = data.Competitive.squall
+			local report, personal = Progress.build({
+				ranked = u2 ~= nil,
+				rankBefore = rankBefore[r.userId],
+				rankAfter = u2 and { rp = sq.rp, placementsLeft = sq.placementsLeft, peakRp = sq.peakRp } or nil,
+				place = place,
+				n = n,
+				heightM = heightM,
+				bestHeightBefore = bestHeightBefore,
+				aboveGap = aboveGap(place),
+				closestSquallM = match.highlights and match.highlights:closestEscape(r.userId) or nil,
+				personal = data.Personal,
+				today = os.time() // 86400,
+			}, CompetitiveConfig)
+			data.Personal = personal
+			report.sparks, report.xp = sparks, xp
+			report.unlocked = row.newlyUnlocked
+			if r.player.Parent then
+				Remotes.Progress:FireClient(r.player, report)
+			end
 			DataService.changed(r.userId)
 		end
 		table.insert(results, row)
 	end
-	Remotes.Results:FireAllClients({ matchId = match.id, ranked = match.ranked, rewards = rewardsOn, rows = results })
+	local playOfMatch = nil
+	if match.highlights and n >= 2 then
+		local list = {}
+		for _, r in order do
+			table.insert(list, { id = r.userId, name = r.name })
+		end
+		playOfMatch = match.highlights:playOfMatch(list)
+	end
+	Remotes.Results:FireAllClients({ matchId = match.id, ranked = match.ranked, rewards = rewardsOn, rows = results, playOfMatch = playOfMatch })
 	for _, r in order do
 		task.spawn(function()
 			DataService.saveNow(r.userId)
@@ -424,6 +525,7 @@ local function resetMatch()
 	match.goTime = nil
 	match.world = nil
 	match.ranked = false
+	match.highlights = nil
 end
 
 local function runOnce()
@@ -468,6 +570,7 @@ local function runOnce()
 		setFrozen(p, true)
 	end
 	match.ranked = Config.Ranked.Enabled and not isPrivateServer() and #match.order >= Config.Ranked.MinPlayers
+	match.highlights = Highlights.new(#match.order)
 
 	-- Countdown (input locked: the simulation starts at GO)
 	match.goTime = now() + M.Countdown
