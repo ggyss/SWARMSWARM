@@ -106,8 +106,19 @@ Config.DataStore = {
 	LeaderboardWins = "Hopstorm_LB_Wins_v1",
 	LeaderboardHeight = "Hopstorm_LB_BestHeight_v1",
 	LeaderboardRP = "Hopstorm_LB_RP_v1",
+	LeaderboardDailyPrefix = "Hopstorm_LB_Day_v1_", -- + day number: best height today
+	LeaderboardCountryPrefix = "Hopstorm_LB_Country_v1_", -- + country code: best height
 	AutosaveSeconds = 90,
 	SessionLockSeconds = 300,
+}
+
+-- Small leaderboards so everyone can top something (LeaderboardService.getBoards)
+Config.Boards = {
+	Size = 10,
+	GlobalCacheSeconds = 60,
+	FriendsCacheSeconds = 600,
+	MaxFriends = 25, -- friend lookups cost DataStore budget; cap them
+	PlayerCooldownSeconds = 10,
 }
 
 Config.Shop = {

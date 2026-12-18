@@ -17,6 +17,8 @@ local RaceClient = require(script.Parent.RaceClient)
 local UI = require(script.Parent.UI)
 local Brainrot = require(script.Parent.Brainrot)
 local RetentionUI = require(script.Parent.RetentionUI)
+local Celebrations = require(script.Parent.Celebrations)
+local Boards = require(script.Parent.Boards)
 
 UI.init({
 	onAction = function()
@@ -30,9 +32,13 @@ UI.init({
 Brainrot.init()
 RetentionUI.init()
 RaceClient.start()
+Celebrations.init()
+Boards.init()
+local lastPhase = "Waiting"
 
 local function setProfile(p)
 	UI.setProfile(p)
+	Celebrations.setProfile(p)
 	Brainrot.setProfile(p)
 	RetentionUI.setProfile(p)
 end
@@ -42,6 +48,9 @@ Remotes.MatchState.OnClientEvent:Connect(function(ms)
 	UI.onMatchState(ms)
 	Brainrot.onMatchState(ms)
 	RetentionUI.onMatchState(ms)
+	Celebrations.onMatchState(ms)
+	Boards.onMatchState(ms)
+	lastPhase = ms.phase
 end)
 Remotes.Results.OnClientEvent:Connect(function(res)
 	UI.onResults(res)
@@ -50,6 +59,10 @@ Remotes.Results.OnClientEvent:Connect(function(res)
 end)
 Remotes.Feed.OnClientEvent:Connect(UI.onFeed)
 Remotes.ProfileUpdate.OnClientEvent:Connect(setProfile)
+Remotes.Highlight.OnClientEvent:Connect(Celebrations.onHighlight)
+Remotes.Progress.OnClientEvent:Connect(function(report)
+	Celebrations.onProgress(report, UI.resultsCard())
+end)
 Remotes.ShopResult.OnClientEvent:Connect(UI.onShopResult)
 
 local POWER_TEXT = {
@@ -93,6 +106,9 @@ end)
 
 RunService.RenderStepped:Connect(function(dt)
 	local s = RaceClient.localState()
+	if RaceClient.isRacer() then
+		Celebrations.raceUpdate(s, lastPhase)
+	end
 	local info = {
 		state = s,
 		heights = RaceClient.heights,
@@ -129,5 +145,8 @@ task.spawn(function()
 		UI.onMatchState(init.match)
 		Brainrot.onMatchState(init.match)
 		RetentionUI.onMatchState(init.match)
+		Celebrations.onMatchState(init.match)
+		Boards.onMatchState(init.match)
+		lastPhase = init.match.phase
 	end
 end)

@@ -61,6 +61,8 @@ src/shared/                   ReplicatedStorage.Shared
   Maps/BiomeConfig.lua        physics + biome/platform/hazard tuning   (maps thread)
   Maps/TowerGenerator.lua     seeded tower generator                   (maps thread)
   Competitive/CompetitiveConfig.lua, Rating.lua   ranked tiers, Glicko rating (competitive thread)
+  Competitive/Progress.luau   post-match progress report: rank bar, personal bests, near misses
+  Competitive/Highlights.luau live moments: lead changes, Final 3, overtakes, clutch escapes
   Cosmetics/Catalog.json      87 cosmetics, crate odds, products       (cosmetics thread)
   Cosmetics/init.luau         catalog lookups, earn rules, crate pools
   Cosmetics/Looks.luau        placeholder colours for skins and effects
@@ -69,7 +71,7 @@ src/server/                   ServerScriptService.Server
   MatchService.luau           match loop, input re-simulation, results, rating, rewards
   DataService.luau            profiles with session lock, pin-until-results for leavers
   ShopService.luau            Sparks shop, equip, Sky Crate, Robux receipts
-  LeaderboardService.luau     global boards (wins, best height, RP)
+  LeaderboardService.luau     global boards + small boards (server, friends, country, tier, today)
   LobbyBuilder.luau           placeholder lobby + leaderboard boards
 src/client/                   StarterPlayerScripts.Client
   Main.client.luau            wiring
@@ -78,6 +80,8 @@ src/client/                   StarterPlayerScripts.Client
   HopperView.luau             Hopper model, trail, puffs, name plate
   Input.luau                  keyboard, touch, gamepad
   UI.luau                     HUD, results, shop, settings
+  Celebrations.luau           highlight banners, "Your match" card, rank-up screen, lobby rank card
+  Boards.luau                 leaderboards panel (BOARDS button in the lobby)
 tests/                        headless simulation test (Luau CLI)
 ```
 
@@ -126,3 +130,15 @@ It checks input encoding, that a full replay of recorded inputs reproduces the e
 - Emotes, lobby pets and results poses (buyable and equippable, not drawn yet)
 - Real Hopper meshes, sounds, music, and the Basecamp lobby art
 - Storm Pass track, daily challenges, saved replays and time-trial verification
+
+## "I could be the best"
+
+Every match should leave a player feeling closer to the top, even a bad one.
+
+- **Your match card** on the results screen: a positive headline (promotion, victory, new personal best, podium, or "You outlasted 3 Hoppers"), an animated RP bar with "12 RP to Gale I", up to three personal-best chips (best height, best finish, longest win streak, peak rank, above your average, best today, closest Squall escape) and near-miss lines ("1.4 m from 2nd", "Outlasted by 0.8 s for 3rd", "3 m off your best").
+- **Rank-up screen** on every division promotion and when placements reveal your rank, with confetti (off with Reduce Effects).
+- **Live highlights** on the left during a race: lead changes, Final 3 / Final 2, your own overtakes into the top 3, clutch Squall escapes, and "New personal best height!" the moment you pass your record. Results show a **play of the match**.
+- **Small leaderboards** (BOARDS button): This server, Friends, your Country, your Tier, Today, World. Each tells you your spot or exactly how far you are from the next one.
+- **Lobby rank card**: RP bar to the next division, win streak, today's best, best height.
+
+Logic lives in `Competitive/Progress.luau` and `Competitive/Highlights.luau` (pure, no Roblox APIs). Test them with `pip install lupa && python3 tests/progress_test.py`.
