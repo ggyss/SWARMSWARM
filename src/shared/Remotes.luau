@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local EVENTS = {
+	"DailyVote", -- C->S preference for the next race, boolean only
 	"Input", -- C->S  {t = firstTick, c = {codes...}}
 	"Snapshot", -- S->C  authoritative own state (serialized Sim state)
 	"MatchState", -- S->C  phase, seed, timings, roster

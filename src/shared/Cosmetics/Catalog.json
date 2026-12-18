@@ -1,6 +1,6 @@
 {
   "game": "Hopstorm",
-  "version": 1,
+  "version": 2,
   "rules": {
     "sharedHitbox": true,
     "cosmeticsAffectPhysics": false,
@@ -97,6 +97,36 @@
       "priceSparks": null,
       "earnSource": null,
       "defaultOwned": true
+    },
+    {
+      "id": "hop_budlight",
+      "slot": "Hopper",
+      "name": "Glowbud",
+      "rarity": "Rare",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "chain:5",
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_dawnwing",
+      "slot": "Hopper",
+      "name": "Dawnwing",
+      "rarity": "Epic",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "chain:10",
+      "defaultOwned": false
+    },
+    {
+      "id": "hop_starcrest",
+      "slot": "Hopper",
+      "name": "Starcrest",
+      "rarity": "Legendary",
+      "priceRobux": null,
+      "priceSparks": null,
+      "earnSource": "chain:15",
+      "defaultOwned": false
     },
     {
       "id": "hop_pip",

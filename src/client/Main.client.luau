@@ -17,7 +17,13 @@ local RaceClient = require(script.Parent.RaceClient)
 local UI = require(script.Parent.UI)
 local Music = require(script.Parent.Music)
 
+local dailyVote = false
+local racing = false
 UI.init({
+	onDaily = function(enabled)
+		dailyVote = enabled
+		Remotes.DailyVote:FireServer(enabled)
+	end,
 	onAction = function()
 		Input.queueAction()
 	end,
@@ -28,10 +34,12 @@ UI.init({
 RaceClient.start()
 
 Remotes.MatchState.OnClientEvent:Connect(function(ms)
+	racing = ms.phase == "Racing"
 	RaceClient.onMatchState(ms)
 	UI.onMatchState(ms)
 	Music.onMatchState(ms)
 end)
+Remotes.Results.OnClientEvent:Connect(RaceClient.onResults)
 Remotes.Results.OnClientEvent:Connect(UI.onResults)
 Remotes.Feed.OnClientEvent:Connect(UI.onFeed)
 Remotes.ProfileUpdate.OnClientEvent:Connect(UI.setProfile)
@@ -81,9 +89,13 @@ end)
 
 RunService.RenderStepped:Connect(function()
 	local s = RaceClient.localState()
+	Music.setRush(racing and s and s.alive and s.chain or 0)
 	Music.update(RaceClient.squallDistance())
 	UI.update({
 		state = s,
+		storm = RaceClient.storm,
+		ghostBestM = RaceClient.ghostBestM,
+		dailyVote = dailyVote,
 		heights = RaceClient.heights,
 		spectating = RaceClient.spectating,
 		squallDistance = RaceClient.squallDistance(),
@@ -112,6 +124,7 @@ task.spawn(function()
 		UI.setProfile(init.profile)
 	end
 	if init.match then
+		racing = init.match.phase == "Racing"
 		RaceClient.onMatchState(init.match)
 		UI.onMatchState(init.match)
 		Music.onMatchState(init.match)

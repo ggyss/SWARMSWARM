@@ -13,11 +13,12 @@ You need Roblox Studio and Rojo 7 (CLI + Studio plugin).
    ```sh
    git clone https://github.com/ggyss/SWARMSWARM.git
    cd SWARMSWARM
+   git switch hopstorm-sky-garden
    rojo serve
    ```
 3. In Studio, create a new **Baseplate** place.
 4. Open the **Plugins** tab, click **Rojo**, then **Connect**. The scripts appear under ReplicatedStorage, ServerScriptService and StarterPlayer.
-5. Press **Play**. You spawn in the lobby; after a 15 s intermission the race starts.
+5. Press **Play**. The lobby lasts 6 seconds solo or 15 seconds in a group, followed by a three-second countdown.
 
 Offline option: `rojo build -o Hopstorm.rbxlx`, then open `Hopstorm.rbxlx` in Studio.
 
@@ -28,6 +29,16 @@ DataStores only work in a published place with API access on: **File > Publish t
 ### Testing with several players
 
 **Test** tab > **Clients and Servers** > pick 2 to 4 players > **Start**. Each window is one player. Ranked turns on with 4+ players (and only for accounts at level 10+ and 7+ days old, so test matches stay casual).
+
+## Daily Summit and Sky Rush
+
+Turn on **Daily Summit** in the lobby to vote for today's unranked tower. A strict majority of ready players selects it. A tie starts a standard race. Your vote persists until you toggle it off or leave. The seed refreshes at 00:00 UTC. A race crossing midnight keeps its original course.
+
+* Beat the gold marker to set a record. Daily races use your best for that day. Up to three friends in the same race can have flags on the left.
+* Replay the daily course to race your best run from this session. The translucent ghost hides during overlap and with reduced effects. Only scores are saved across sessions.
+* Land on successively higher platforms to build Sky Rush. Five, ten and fifteen landings unlock Glowbud, Dawnwing and Starcrest. Equip them in the shop. No purchase is required.
+* Weather warnings start at 25 seconds. Updraft raises jumps, Feather mist slows falls, and Moon tide changes both. Each event lasts ten seconds after four seconds of warning.
+* The red floor advances after four seconds. The camera never earns points.
 
 ## Controls
 
@@ -42,7 +53,7 @@ You bounce automatically. Falling off the bottom of the screen, touching the Squ
 
 ## How it works
 
-**Authority.** The server picks a fresh 32-bit seed per match. Every client builds the identical tower from that seed (`Maps/TowerGenerator`), so the tower is never replicated. Clients send only inputs: one small number per 60 Hz tick (steer and Action), batched at 20 Hz. The server re-simulates every racer with the same code (`Shared/Sim`), so heights, pickups, eliminations and placements come from the server, never from the client. A client cannot send a position, speed, score or currency.
+**Authority.** The server selects a fresh seed for regular races and a shared UTC seed for Daily Summit. Every client builds the identical tower from that seed (`Maps/TowerGenerator`), so the tower is never replicated. Clients send only inputs: one small number per 60 Hz tick (steer and Action), batched at 20 Hz. The server re-simulates every racer with the same code (`Shared/Sim`), so heights, pickups, eliminations and placements come from the server, never from the client. A client cannot send a position, speed, score or currency.
 
 **Feel.** The client predicts its own Hopper with the same simulation for instant response, keeps an input history, and when a 10 Hz server snapshot disagrees it rewinds to the snapshot and replays its inputs. Other racers are drawn from 10 Hz world packets, interpolated 120 ms back.
 
@@ -93,7 +104,7 @@ The files marked with a thread are owned by those design threads. To update them
 
 ## Monetization setup (cosmetic only)
 
-1. In the Creator Dashboard, create a Developer Product for each Robux item you want to sell (Storm Pass, Hopper bundle, Starter Pack, and catalog items with a Robux price).
+1. In the Creator Dashboard, create a Developer Product for each Robux item you want to sell (the cosmetic starter pack and selected catalog items). The pass and Hopper bundle are disabled.
 2. Paste each product ID into `src/shared/ProductIds.luau`.
 3. Until an ID is set, live servers show "Coming soon" and Studio grants the item for free so you can test the flow.
 
@@ -104,7 +115,9 @@ Receipts are idempotent: each purchase ID is saved in the player's profile befor
 With the [Luau CLI](https://github.com/luau-lang/luau/releases):
 
 ```sh
-python3 tests/bundle.py . tests/sim_bot.luau /tmp/out.luau && luau /tmp/out.luau
+for test in sim_bot progression scroll summit; do
+  python3 tests/bundle.py . tests/$test.luau /tmp/out.luau && luau /tmp/out.luau || exit 1
+done
 ```
 
 It checks input encoding, that a full replay of recorded inputs reproduces the exact same state (with a serialize round-trip mid-run), and runs a simple bot up 20 seeds.

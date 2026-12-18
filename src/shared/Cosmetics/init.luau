@@ -34,11 +34,30 @@ Cosmetics.RequiredSlots = { Hopper = true, NamePlate = true }
 
 local byId = {}
 local bySlot = {}
+Cosmetics.Mastery = {}
 for _, item in Catalog.items do
 	byId[item.id] = item
 	bySlot[item.slot] = bySlot[item.slot] or {}
 	table.insert(bySlot[item.slot], item)
+	if item.slot == "Hopper" and item.earnSource then
+		local chain = string.match(item.earnSource, "^chain:(%d+)$")
+		if chain then
+			table.insert(Cosmetics.Mastery, { id = item.id, chain = tonumber(chain), name = item.name })
+		end
+	end
 end
+table.sort(Cosmetics.Mastery, function(a, b) return a.chain < b.chain end)
+
+-- Derive the tier from one saved personal best, even if one run skips tiers.
+function Cosmetics.masteryLevel(bestChain)
+	for index, reward in Cosmetics.Mastery do
+		if (bestChain or 0) < reward.chain then
+			return index - 1
+		end
+	end
+	return #Cosmetics.Mastery
+end
+
 local productById = {}
 for _, p in Catalog.products or {} do
 	productById[p.id] = p
@@ -97,6 +116,8 @@ local function earned(source: string, stats): boolean
 	local n = tonumber(a)
 	if kind == "level" then
 		return n ~= nil and stats.level >= n
+	elseif kind == "chain" then
+		return n ~= nil and (stats.bestChain or 0) >= n
 	elseif kind == "wins" then
 		return n ~= nil and stats.wins >= n
 	elseif kind == "stomps" then

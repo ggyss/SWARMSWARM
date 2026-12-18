@@ -20,6 +20,7 @@ local Config = require(script.Parent.Config)
 local BiomeConfig = require(script.Parent.Maps.BiomeConfig)
 local TowerGenerator = require(script.Parent.Maps.TowerGenerator)
 
+local Storm = require(script.Parent.Storm)
 local Sim = {}
 
 local PH = Config.Physics
@@ -310,6 +311,8 @@ function Sim.step(world, s, code: number)
 	local dv = steer * PH.AirSpeed - s.vx
 	local maxDv = PH.AirAccel * DT
 	s.vx += math.clamp(dv, -maxDv, maxDv)
+
+	Storm.modify(s, t0, DT)
 
 	-- vertical
 	if s.flyT > 0 then

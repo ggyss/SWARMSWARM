@@ -32,6 +32,8 @@ local DataService = require(script.Parent.DataService)
 local MatchService = {}
 local analytics = game:GetService("AnalyticsService")
 local attempts = {}
+local Daily = require(Shared.Daily)
+local votes = {}
 local function measure(player, name, value)
 	if RunService:IsStudio() or not player.Parent then return end
 	task.defer(function()
@@ -81,7 +83,8 @@ local function publicState()
 		goTime = match.goTime,
 		roster = roster,
 		ranked = match.ranked,
-		mode = M.Mode,
+		mode = match.daily and "DailySummit" or M.Mode,
+		daily = match.daily == true,
 		matchId = match.id,
 		physicsVersion = Config.PHYSICS_VERSION,
 		duration = M.Duration,
@@ -409,7 +412,16 @@ local function finishMatch()
 			if r.filled > TICK * 10 then
 				data.Suspicion = (data.Suspicion or 0) + 5 -- heavy input loss; flag, don't punish
 			end
-			row.newlyUnlocked = DataService.grantEarned(data)
+			if match.daily then
+				row.dailyBestM = Daily.record(st, match.day, heightM)
+				measure(r.player, "DailySummitHeight", heightM)
+			end
+			local level, unlocked = DataService.applyMastery(data, s.peakChain)
+			row.mastery = level
+			row.newlyUnlocked = unlocked
+			for _, id in DataService.grantEarned(data) do
+				table.insert(row.newlyUnlocked, id)
+			end
 			DataService.changed(r.userId)
 		end
 		table.insert(results, row)
@@ -443,6 +455,7 @@ local function resetMatch()
 	match.seed = nil
 	match.goTime = nil
 	match.world = nil
+	match.daily, match.day = false, nil
 	match.ranked = false
 end
 
@@ -465,9 +478,15 @@ local function runOnce()
 
 	-- Build the match
 	match.id += 1
-	match.seed = Random.new():NextInteger(1, 2 ^ 31 - 1)
+	local entrants = readyPlayers()
+	match.daily = Daily.selected(entrants, votes)
+	if match.daily then
+		match.day, match.seed = Daily.course(os.time())
+	else
+		match.seed = Random.new():NextInteger(1, 2 ^ 31 - 1)
+	end
 	match.world = Sim.newWorld(match.seed)
-	for _, p in readyPlayers() do
+	for _, p in entrants do
 		local r = {
 			player = p,
 			userId = p.UserId,
@@ -486,10 +505,10 @@ local function runOnce()
 		table.insert(match.order, p.UserId)
 		DataService.pin(p.UserId)
 		local profile = DataService.get(p.UserId)
-		r.bestM = profile and profile.Stats.BestHeightM or 0
+		r.bestM = profile and (match.daily and Daily.best(profile.Stats, match.day) or profile.Stats.BestHeightM) or 0
 		setFrozen(p, true)
 	end
-	match.ranked = Config.Ranked.Enabled and not isPrivateServer() and #match.order >= Config.Ranked.MinPlayers
+	match.ranked = not match.daily and Config.Ranked.Enabled and not isPrivateServer() and #match.order >= Config.Ranked.MinPlayers
 
 	-- Countdown (input locked: the simulation starts at GO)
 	match.goTime = now() + M.Countdown
@@ -529,8 +548,13 @@ end
 
 function MatchService.start()
 	Remotes.Input.OnServerEvent:Connect(onInput)
+	Remotes.DailyVote.OnServerEvent:Connect(function(player, enabled)
+		-- The roster and course are locked at the end of intermission.
+		if type(enabled) == "boolean" then votes[player] = enabled end
+	end)
 
 	Players.PlayerRemoving:Connect(function(player)
+		votes[player] = nil
 		attempts[player] = nil
 		lastInputAt[player] = nil
 		inputBudget[player] = nil

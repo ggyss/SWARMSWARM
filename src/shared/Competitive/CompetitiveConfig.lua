@@ -4,7 +4,7 @@
 
 local CompetitiveConfig = {}
 
-CompetitiveConfig.PHYSICS_VERSION = 3 -- bump when movement constants change; handshake rejects mismatches
+CompetitiveConfig.PHYSICS_VERSION = 4 -- bump when movement constants change; handshake rejects mismatches
 
 CompetitiveConfig.Modes = {
 	squall = { ranked = true, minPlayers = 4, targetPlayers = 8, ratingKey = "squall" },

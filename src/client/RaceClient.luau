@@ -24,6 +24,10 @@ local Input = require(script.Parent.Input)
 local TowerView = require(script.Parent.TowerView)
 local HopperView = require(script.Parent.HopperView)
 
+local Ghost = require(script.Parent.Ghost)
+local FriendFlags = require(script.Parent.FriendFlags)
+local StormView = require(script.Parent.StormView)
+local Storm = require(Shared.Storm)
 local RaceClient = {}
 
 local player = Players.LocalPlayer
@@ -89,6 +93,7 @@ end
 
 function RaceClient.setSettings(s)
 	settings = s or settings
+	Ghost.setSettings(settings)
 end
 
 --------------------------------------------------------------------------
@@ -104,6 +109,11 @@ local function clearOthers()
 end
 
 local function teardown()
+	Ghost.clear()
+	FriendFlags.clear()
+	StormView.clear()
+	RaceClient.storm = nil
+	RaceClient.ghostBestM = nil
 	clearOthers()
 	lookTarget, lookOffset = 0, 0
 	if fallLine then
@@ -143,6 +153,11 @@ local function setupMatch()
 	prevState = state and Sim.copy(state) or nil
 	camY = R + CAM.LookAhead
 	if isRacer then
+		FriendFlags.begin(ms, view)
+		if ms.daily then
+			Ghost.begin(seed, view, settings)
+			RaceClient.ghostBestM = Ghost.bestHeight()
+		end
 		fallLine = Instance.new("Part")
 		fallLine.Name = "FallLimit"
 		fallLine.Anchored = true
@@ -184,10 +199,21 @@ local function setupMatch()
 	cam.CameraType = Enum.CameraType.Scriptable
 end
 
+function RaceClient.onResults(results)
+	if not (ms and ms.daily and results.matchId == ms.matchId and seed and isRacer) then return end
+	for _, row in results.rows do
+		if row.userId == player.UserId then
+			Ghost.finish(seed, row.heightM)
+			break
+		end
+	end
+end
+
 function RaceClient.onMatchState(newState)
+	local newRound = not ms or ms.matchId ~= newState.matchId
 	ms = newState
 	local inRace = ms.phase == "Countdown" or ms.phase == "Racing" or ms.phase == "Results"
-	if inRace and ms.seed and ms.seed ~= seed then
+	if inRace and ms.seed and (newRound or ms.seed ~= seed) then
 		setupMatch()
 	elseif not inRace and seed then
 		teardown()
@@ -390,8 +416,10 @@ local function onRender(dt)
 		local flags = (b.flyT > 0 and 1 or 0) + (b.shieldT > 0 and 2 or 0) + (b.coil > 0 and 4 or 0)
 		if b.alive or ms.phase == "Countdown" then
 			myView:set(view:toWorld(x, y, HOPPER_Z), b.vx, flags)
+			myView:setRush(racing and b.chain or 0)
 			myView:setVisible(true)
 		else
+			myView:setRush(0)
 			myView:setVisible(false)
 		end
 		if b.alive then
@@ -465,6 +493,12 @@ local function onRender(dt)
 	end
 
 	view:update(t, renderY, state)
+	if isRacer then
+		FriendFlags.update(renderY)
+		if ms.daily and racing then Ghost.update(t, state, view) end
+	end
+	RaceClient.storm = racing and Storm.at(t) or nil
+	StormView.update(RaceClient.storm, view, renderY, t, settings)
 end
 
 --------------------------------------------------------------------------

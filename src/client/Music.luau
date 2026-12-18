@@ -74,6 +74,7 @@ local epoch, lastStep = 0, -1
 local out, duckUntil = false, 0
 local lastSpark, lastBounce = -1, -1
 local root = 0
+local rush = 0
 local serial = 0
 local function flourish(pitches, gain)
 	serial += 1
@@ -95,10 +96,27 @@ function Music.isMuted()
 	return group.Volume == 0
 end
 
+function Music.setRush(chain)
+	local tier = math.clamp(math.floor((chain or 0) / 5), 0, 3)
+	if phase ~= "Racing" or out then tier = 0 end
+	if tier > rush and not Music.isMuted() then
+		local high = root + 12
+		if tier == 1 then
+			flourish({root, root + 7, high}, 0.12)
+		elseif tier == 2 then
+			flourish({root, root + 7, high, high + 7}, 0.12)
+		else
+			flourish({root, root + 7, high, high + 7, high + 12}, 0.13)
+		end
+	end
+	rush = tier
+end
+
 function Music.onMatchState(ms)
 	goTime = ms.goTime
 	if phase == ms.phase then return end
 	phase = ms.phase
+	rush = 0
 	epoch, lastStep, count, root = os.clock(), -1, nil, 0
 	serial += 1
 	out = false
@@ -111,7 +129,7 @@ end
 
 function Music.onEvent(kind, _arg)
 	local now = os.clock()
-	if kind == "chain" then
+	if kind == "chain" and _arg and _arg > 15 then
 		flourish({root, root+4, root+7, root+12}, 0.11)
 	elseif kind == "bounce" and now - lastBounce > 0.14 then
 		lastBounce = now
@@ -130,6 +148,7 @@ function Music.onEvent(kind, _arg)
 	elseif kind == "stomp" then
 		tap(0.39, 0.19)
 	elseif kind == "dead" then
+		rush = 0
 		out = true
 		flourish({7, 4, 0, -5, -12}, 0.16)
 	end
@@ -162,6 +181,17 @@ function Music.update(distance)
 	root = row[1]
 	local danger = racing and distance and distance < 25
 	local mix = (now < duckUntil and 0.32 or 1) * (racing and 1 or 0.62)
+
+	-- Open a new layer on the same grid at each threshold. Leave the
+	-- offbeat free for storm warnings whenever the Squall gets close.
+	if racing and rush > 0 and not danger then
+		if slot == 1 or slot == 5 then
+			note(row[2] + 12, 0.042 * mix)
+		elseif rush >= 2 and (slot == 3 or slot == 7) then
+			note(root + 12, 0.044 * mix)
+		end
+		if rush == 3 and slot % 2 == 1 then tap(2.1, 0.035 * mix) end
+	end
 
 	if slot == 0 or (racing and slot == 4) then
 		note(root - 12, 0.095 * mix)

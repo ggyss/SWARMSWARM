@@ -73,6 +73,7 @@ local function defaultProfile()
 			Wins = 0,
 			Played = 0,
 			BestHeightM = 0,
+			BestChain = 0,
 			BestEndlessM = 0,
 			Stomps = 0,
 			SurvivedFull = 0,
@@ -139,12 +140,30 @@ function DataService.earnStats(data)
 		wins = data.Stats.Wins,
 		stomps = data.Stats.Stomps,
 		bestHeightM = data.Stats.BestHeightM,
+		bestChain = data.Stats.BestChain,
 		bestEndlessM = data.Stats.BestEndlessM,
 		survivedFull = data.Stats.SurvivedFull,
 		peakTierIndex = placed and (tierIndex[peakName] or 0) or 0,
 		tierIndex = tierIndex,
 		flags = data.Flags,
 	}
+end
+
+-- Called with the server's simulated peak. Grant every crossed tier once,
+-- without replacing a player's preferred skin or consuming other unlocks.
+function DataService.applyMastery(data, peakChain)
+	local stats = data.Stats
+	stats.BestChain = math.max(stats.BestChain or 0, math.floor(peakChain or 0))
+	local level = Cosmetics.masteryLevel(stats.BestChain)
+	local awarded = {}
+	for i = 1, level do
+		local id = Cosmetics.Mastery[i].id
+		if not data.Owned[id] then
+			data.Owned[id] = true
+			table.insert(awarded, id)
+		end
+	end
+	return level, awarded
 end
 
 -- grant any earn-only cosmetics the player now qualifies for
@@ -164,6 +183,7 @@ function DataService.view(data)
 		Sparks = data.Sparks,
 		XP = data.XP,
 		Level = DataService.level(data),
+		MasteryLevel = Cosmetics.masteryLevel(data.Stats.BestChain),
 		XPPerLevel = Config.Rewards.XPPerLevel,
 		Owned = data.Owned,
 		Equipped = data.Equipped,

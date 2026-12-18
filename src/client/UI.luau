@@ -41,6 +41,8 @@ local currentTab = "Hopper"
 local previewId, previewModel, previewStarted
 local previewRows = {}
 local onSettings = nil
+local onDaily = nil
+local dailyVote = false
 local actionCallback = nil
 
 --------------------------------------------------------------------------
@@ -115,6 +117,12 @@ end
 --------------------------------------------------------------------------
 local function buildHUD()
 	el.header = card(gui, "RaceClock", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8), UDim2.fromOffset(288, 62), LILAC)
+	el.weather = label({
+		Name = "Weather", Parent = el.header, Position = UDim2.new(0, 12, 1, 6),
+		Size = UDim2.new(1, -24, 0, 24), BackgroundTransparency = 0,
+		Text = "", TextColor3 = NAVY, TextStrokeTransparency = 1, Visible = false,
+	})
+	corner(12).Parent = el.weather
 	el.top = label({ Name = "Top", Parent = el.header, Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 31), Text = "HOPSTORM" })
 	el.sub = label({ Name = "Sub", Parent = el.header, Position = UDim2.fromOffset(10, 37), Size = UDim2.new(1, -20, 0, 17), Font = Enum.Font.GothamBold, TextColor3 = MINT, Text = "" })
 	el.countdown = label({ Name = "Countdown", Parent = gui, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(210, 122), TextColor3 = YELLOW, TextStrokeTransparency = 0, Text = "", Visible = false })
@@ -159,6 +167,16 @@ local function buildHUD()
 end
 
 local function buildLobbyBar()
+	el.daily = button({
+		Name = "DailySummit", Parent = gui, AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -72), Size = UDim2.fromOffset(248, 42),
+		Text = "Daily Summit vote   OFF", BackgroundColor3 = LILAC, Visible = false,
+	}, function()
+		if not onDaily then return end
+		dailyVote = not dailyVote
+		onDaily(dailyVote)
+		UI.toast(dailyVote and "Majority wins. Replay today’s tower to race your ghost." or "Voting for a regular race.", 3)
+	end)
 	el.lobby = card(gui, "LobbyBar", Vector2.new(), UDim2.fromOffset(14, 8), UDim2.fromOffset(236, 74), MINT)
 	el.xp = make("Frame", { Parent = el.lobby, Position = UDim2.fromOffset(12, 63), Size = UDim2.new(), BackgroundColor3 = MINT, BorderSizePixel = 0 }, { corner(4) })
 	el.sparks = label({ Parent = el.lobby, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = MINT, Text = "Sparks: -" })
@@ -279,6 +297,7 @@ end
 
 function UI.init(opts)
 	onSettings = opts and opts.onSettings
+	onDaily = opts and opts.onDaily
 	actionCallback = opts and opts.onAction
 	gui = make("ScreenGui", { Name = "HopstormUI", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	buildHUD()
@@ -351,6 +370,7 @@ local function earnText(source)
 	local kind, a = string.match(source or "", "^(%w+):([^:]+)")
 	local map = {
 		level = "Reach level %s",
+		chain = "Landing chain of %s",
 		wins = "Win %s races",
 		stomps = "Stomp %s Gremlins",
 		height = "Reach %s m",
@@ -559,6 +579,12 @@ function UI.onMatchState(newState)
 	end
 	if entering and (ms.phase == "Countdown" or (ms.phase == "Racing" and not el.bar.Visible)) then
 		bestAtStart = profile and profile.Stats and profile.Stats.BestHeightM or 0
+		for _, racer in ms.roster or {} do
+			if racer.userId == player.UserId then
+				bestAtStart = racer.bestM or bestAtStart
+				break
+			end
+		end
 		milestone = 0
 	end
 	el.header.Visible = ms.phase ~= "Results"
@@ -653,7 +679,7 @@ function UI.onResults(res)
 	end
 	el.resultsList.CanvasPosition = Vector2.new()
 	el.resultsTitle.Text = res.ranked and "RANKED RESULTS" or "RACE RESULTS"
-	el.summary.Text = "Highest climb wins"
+	el.summary.Text = "Final standings"
 	for _, row in res.rows do
 		local me = row.userId == player.UserId
 		if me then
@@ -663,20 +689,29 @@ function UI.onResults(res)
 				nextGoal = bestAtStart + 1
 			end
 			el.resultsTitle.Text = string.format("%s#%d   •   %d m", res.ranked and "RANKED   " or "", row.place, row.heightM)
-			el.summary.Text = string.format("%sNext target %d m   •   Best streak %d", record and "NEW BEST!   " or "", nextGoal, row.peakChain or 0)
+			el.summary.Text = string.format("%sNext target %d m   •   Best streak %d", record and (ms.daily and "DAILY BEST!   " or "NEW BEST!   ") or "", nextGoal, row.peakChain or 0)
 		end
 		local f = make("Frame", { Parent = el.resultsList, LayoutOrder = row.place, Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = me and Color3.fromHex("#354A74") or MIDNIGHT }, { corner(8) })
 		local reason = REASON_TEXT[row.reason] or string.gsub(tostring(row.reason), "^Hazard:", "")
 		local text = string.format("%d.  %s   %d m   %s", row.place, row.name, row.heightM, reason)
 		label({ Parent = f, Position = UDim2.fromOffset(10, 4), Size = UDim2.new(0.56, -12, 1, -8), TextXAlignment = Enum.TextXAlignment.Left, Text = text, TextColor3 = row.place == 1 and YELLOW or PEARL })
 		local rewards = {}
+		if row.dailyBestM ~= nil then
+			table.insert(rewards, string.format("Daily best %d m", row.dailyBestM))
+		end
+		if row.mastery ~= nil then
+			table.insert(rewards, string.format("Mastery %d/3", row.mastery))
+		end
 		if res.rewards then
 			table.insert(rewards, "+" .. row.sparks .. " Sparks")
 		end
 		if row.rpDelta then
 			table.insert(rewards, (row.rpDelta >= 0 and "+" or "") .. row.rpDelta .. " RP")
 		end
-		label({ Parent = f, Position = UDim2.new(0.56, 0, 0, 6), Size = UDim2.new(0.25, -4, 1, -12), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = MINT, Text = table.concat(rewards, "  ") })
+		if #rewards > 2 then
+			f.Size = UDim2.new(1, -8, 0, 20 + 14 * #rewards)
+		end
+		label({ Parent = f, Position = UDim2.new(0.56, 0, 0, 5), Size = UDim2.new(me and 0.44 or 0.25, -6, 1, -10), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextColor3 = MINT, Text = table.concat(rewards, "\n") })
 		if not me then
 			button({ Parent = f, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.new(0.18, -4, 0, 28), Text = "Report", BackgroundColor3 = PEARL }, function()
 				Remotes.Report:FireServer({ userId = row.userId, reason = "cheating" })
@@ -718,17 +753,30 @@ function UI.update(info)
 	end
 	local now = workspace:GetServerTimeNow()
 	local phase = ms.phase
+	local lobby = phase == "Waiting" or phase == "Intermission"
+	el.daily.Visible = lobby and onDaily ~= nil and not el.shop.Visible and not el.settings.Visible
+	if el.daily.Visible then
+		if info.dailyVote ~= nil then dailyVote = info.dailyVote end
+		el.daily.Text = dailyVote and "Daily Summit vote   ON" or "Daily Summit vote   OFF"
+		el.daily.BackgroundColor3 = dailyVote and MINT or LILAC
+	end
+	local storm = info.storm
+	el.weather.Visible = phase == "Racing" and storm ~= nil
+	if el.weather.Visible then
+		el.weather.BackgroundColor3 = storm.warning and YELLOW or MINT
+		el.weather.Text = string.format("%s  •  %s  %ds", storm.name, storm.warning and "Starts in" or storm.hint, storm.seconds)
+	end
 	if phase == "Waiting" then
 		el.top.Text = "HOPSTORM"
 		el.sub.Text = string.format("Need %d to start", Config.Match.MinPlayers)
 	elseif phase == "Intermission" then
-		el.top.Text = "Next race in " .. fmtTime(ms.endsAt - now)
+		el.top.Text = (ms.daily and "Daily Summit   " or "Next race in ") .. fmtTime(ms.endsAt - now)
 		el.sub.Text = steerHint()
 	elseif phase == "Countdown" then
-		el.top.Text = ms.ranked and "RANKED   •   Get ready!" or "Get ready!"
+		el.top.Text = ms.daily and "Daily Summit" or ms.ranked and "RANKED   •   Get ready!" or "Get ready!"
 		el.sub.Text = steerHint()
 	elseif phase == "Racing" then
-		el.top.Text = fmtTime(ms.endsAt - now)
+		el.top.Text = (ms.daily and "DAILY   " or "") .. fmtTime(ms.endsAt - now)
 		local alive = 0
 		for _, h in info.heights or {} do
 			if h.alive then
@@ -737,6 +785,12 @@ function UI.update(info)
 		end
 		local spectate = UserInputService.KeyboardEnabled and "   •   Q / E to switch" or "   •   Watching"
 		el.sub.Text = string.format("%d left%s", alive, info.spectating and spectate or "")
+		local chain = info.state and info.state.chain or 0
+		if not info.spectating and chain > 0 then
+			local target = chain < 5 and 5 or (chain < 10 and 10 or 15)
+			local rush = chain >= 15 and (chain .. " MAX") or string.format("%d/%d", chain, target)
+			el.sub.Text ..= "   |   Sky Rush " .. rush
+		end
 	elseif phase == "Results" then
 		el.top.Text = "Results"
 		el.sub.Text = ""
@@ -770,6 +824,9 @@ function UI.update(info)
 		local goal = (stage + 1) * 50
 		el.height.Text = string.format("%d m", metres)
 		el.goal.Text = string.format("%d m to %d m", goal - metres, goal)
+		if info.ghostBestM and info.ghostBestM > 0 and not reduced() then
+			el.goal.Text = string.format("Ghost best   %d m", math.floor(info.ghostBestM))
+		end
 		el.fill.Size = UDim2.fromScale((metres % 50) / 50, 1)
 		if stage > milestone and s.alive then
 			milestone = stage

@@ -1,11 +1,7 @@
 --!nonstrict
 --[[
-	Hopstorm - how cosmetics look in the placeholder art (Shared/Cosmetics/Looks)
-
-	Until real meshes exist, every Hopper is the same sphere body with eyes,
-	coloured per skin, and every effect is a Trail / ParticleEmitter coloured
-	per item. Colours come from the style guide's Hopper palette and avoid
-	the reserved gameplay colours. Unknown ids get a stable palette colour.
+	Hopstorm - shared palettes for HopperView and shop previews.
+	Unknown ids get a stable palette colour.
 	Visual size never exceeds the shared hitbox + 0.4 studs padding.
 ]]
 
@@ -25,6 +21,9 @@ Looks.Outline = Color3.fromHex("#1B1F3B")
 
 local EXPLICIT = {
 	hop_boing = { body = PALETTE[1], accent = PALETTE[6] },
+	hop_budlight = { body = Color3.fromHex("#50DFBA"), accent = Color3.fromHex("#FFF489") },
+	hop_dawnwing = { body = Color3.fromHex("#FFB68E"), accent = Color3.fromHex("#EB426E") },
+	hop_starcrest = { body = Color3.fromHex("#51338C"), accent = Color3.fromHex("#FFD769") },
 	hop_pip = { body = PALETTE[2], accent = PALETTE[7] },
 	hop_tock = { body = PALETTE[3], accent = PALETTE[6] },
 	hop_moss = { body = PALETTE[5], accent = PALETTE[6] },

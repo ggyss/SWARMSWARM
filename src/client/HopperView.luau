@@ -47,6 +47,7 @@ local V = Vector3.new
 local cream = Color3.fromHex("#FFF6E4")
 local blush = Color3.fromHex("#FA7590")
 local crests = {
+	hop_budlight = "buds", hop_dawnwing = "leaves", hop_starcrest = "star",
 	hop_boing = "ears", hop_pip = "buds", hop_tock = "key",
 	hop_moss = "leaves", hop_drizzle = "tuft", hop_whisk = "ears",
 	hop_glim = "buds", hop_crumb = "buds", hop_nova = "star",
@@ -111,6 +112,66 @@ local function sculpt(model, id, look, detailed)
 	return body, eyes
 end
 
+local rushSkins = { "hop_budlight", "hop_dawnwing", "hop_starcrest" }
+
+-- Each wing has its own tapered wake, leaving the centre clear for
+-- the equipped trail. Reuse both ribbons when the chain changes tier.
+local function wingRibbon(body, side)
+	local ribbon = Instance.new("Trail")
+	ribbon.Name = "WindRibbon"
+	ribbon.Enabled = false
+	for i = 0, 1 do
+		local anchor = Instance.new("Attachment")
+		anchor.Position = V(side * (0.94 + 0.39 * i), -0.29, 0)
+		anchor.Parent = body
+		ribbon["Attachment" .. i] = anchor
+	end
+	ribbon.WidthScale = NumberSequence.new(1, 0)
+	ribbon.Transparency = NumberSequence.new(1 - math.min(0.38, TRAIL_OPACITY), 1)
+	ribbon.FaceCamera = true
+	ribbon.LightEmission = 0.45
+	ribbon.Parent = body
+	return ribbon
+end
+
+function HopperView:setRush(chain)
+	local tier = math.clamp(math.floor((chain or 0) / 5), 0, 3)
+	if not self.isLocal or self.rushTier == tier then return end
+	local look = tier > 0 and Looks.hopper(rushSkins[tier])
+	for part, original in self.rushParts do
+		local accent = part.Name == "Flipper" or part.Name == "Boot"
+		if look then
+			part.Color = accent and look.accent or original:Lerp(look.body, 0.38 + tier * 0.11)
+		else
+			part.Color = original
+		end
+		part.Material = look and accent and self.canAnimate and Enum.Material.Neon or Enum.Material.SmoothPlastic
+	end
+	if self.canAnimate then
+		if look and not self.ribbons then
+			self.ribbons = { wingRibbon(self.body, -1), wingRibbon(self.body, 1) }
+		end
+		if self.ribbons then
+			for _, ribbon in self.ribbons do
+				if look then
+					ribbon.Color = ColorSequence.new(look.accent, look.body)
+					ribbon.Lifetime = math.min(TRAIL_LIFE, 0.07 + tier * 0.045)
+					ribbon.MaxLength = math.min(TRAIL_LEN, 1.5 + tier * 1.4)
+				else
+					ribbon:Clear()
+				end
+				ribbon.Enabled = tier > 0
+			end
+		end
+		if tier > self.rushTier then
+			self.puffEmitter.Color = ColorSequence.new(look.accent, look.body)
+			self.puffEmitter:Emit(6 + tier * 2)
+			self.puffEmitter.Color = self.puffColor
+		end
+	end
+	self.rushTier = tier
+end
+
 -- opts: {name, title, tier, equipped, isLocal, mode, parent}
 function HopperView.new(opts)
 	local self = setmetatable({}, HopperView)
@@ -125,6 +186,15 @@ function HopperView.new(opts)
 	model.Name = "Hopper_" .. tostring(opts.name)
 	local body, eyes = sculpt(model, hopperId, look, opts.isLocal)
 	self.body = body
+	self.rushTier = 0
+	self.rushParts = {}
+	if opts.isLocal then
+		for _, part in model:GetChildren() do
+			if part == body or part.Name == "Boot" or part.Name == "Flipper" then
+				self.rushParts[part] = part.Color
+			end
+		end
+	end
 	self.eyes = eyes
 	self.canAnimate = not opts.reduce and mode == "Full"
 	self.visible = true
@@ -201,6 +271,7 @@ function HopperView.new(opts)
 	local puffColors = Looks.effectColors(equipped.LandingPuff)
 	local poofColors = Looks.effectColors(equipped.PoofEffect)
 	self.puffEmitter = self:_emitter(body, puffColors, PUFF_TIME, 12)
+	self.puffColor = self.puffEmitter.Color
 	self.poofEmitter = self:_emitter(body, poofColors, 0.9, 18)
 	self.allowParticles = mode == "Full" and not opts.reduce
 
@@ -267,6 +338,7 @@ end
 function HopperView:setVisible(on: boolean)
 	if self.visible == on then return end
 	self.visible = on
+	if not on then self:setRush(0) end
 	if not on then self.bubble.Transparency = 1 end
 	for _, p in self.model:GetDescendants() do
 		if p:IsA("BasePart") and p.Name ~= "Bubble" then
@@ -277,6 +349,7 @@ function HopperView:setVisible(on: boolean)
 end
 
 function HopperView:destroy()
+	self:setRush(0)
 	self.billboard.Enabled = false
 	local m = self.model
 	Debris:AddItem(m, 1)
